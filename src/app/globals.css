@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 24 33% 9%;
+  --card: 0 0% 100%;
+  --card-foreground: 24 33% 9%;
+  --primary: 24 33% 9%;
+  --primary-foreground: 0 0% 100%;
+  --primary-hover: 24 33% 16%;
+  --border: 42 30% 91%;
+  --input: 42 30% 91%;
+  --muted: 40 25% 96%;
+  --muted-foreground: 36 12% 40%;
+  --ring: 24 33% 9%;
+  --destructive: 4 71% 40%;
+  --destructive-foreground: 0 0% 100%;
+  --destructive-hover: 4 71% 48%;
+  --success: 144 43% 30%;
+  --success-foreground: 0 0% 100%;
+  --warning: 42 76% 35%;
+  --warning-foreground: 0 0% 100%;
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: 106 12% 12%;
+  --foreground: 48 32% 84%;
+  --card: 106 12% 12%;
+  --card-foreground: 48 32% 84%;
+  --primary: 48 32% 84%;
+  --primary-foreground: 106 12% 12%;
+  --primary-hover: 48 32% 90%;
+  --border: 104 10% 17%;
+  --input: 104 10% 17%;
+  --muted: 104 12% 15%;
+  --muted-foreground: 100 8% 61%;
+  --ring: 48 32% 84%;
+  --destructive: 359 74% 62%;
+  --destructive-foreground: 106 12% 12%;
+  --destructive-hover: 359 74% 70%;
+  --success: 144 43% 53%;
+  --success-foreground: 106 12% 12%;
+  --warning: 42 76% 54%;
+  --warning-foreground: 106 12% 12%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-hover: hsl(var(--primary-hover));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-ring: hsl(var(--ring));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive-hover: hsl(var(--destructive-hover));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius: 0.625rem;
+}
+
+body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+}
+
+@utility container {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  /* Tabular numbers for financial data */
+  .tabular-nums {
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "version": 3,
+  "skills": {
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/skills.git",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "skillFolderHash": "eb6a23305aea6e340d14b9de3766e721f9f4861b",
+      "installedAt": "2026-07-10T17:10:21.560Z",
+      "updatedAt": "2026-07-10T17:10:21.560Z"
+    },
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/anthropics/skills.git",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "skillFolderHash": "0d5b74a14bdf3ebcd64f352d06376a2ef05ed296",
+      "pluginName": "example-skills",
+      "installedAt": "2026-07-17T02:58:27.843Z",
+      "updatedAt": "2026-07-17T02:58:27.843Z"
+    },
+    "shadcn": {
+      "source": "shadcn/ui",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/shadcn/ui.git",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "skillFolderHash": "962eb7ef77f17e0bce530153d4fec2136c5fa061",
+      "installedAt": "2026-07-17T03:02:19.919Z",
+      "updatedAt": "2026-07-17T07:59:51.261Z"
+    },
+    "motion-framer": {
+      "source": "freshtechbro/claudedesignskills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/freshtechbro/claudedesignskills.git",
+      "skillPath": ".claude/skills/motion-framer/SKILL.md",
+      "skillFolderHash": "9f9aaf11362fc80d51940023558baddc5ddb5609",
+      "installedAt": "2026-07-17T03:02:43.374Z",
+      "updatedAt": "2026-07-17T03:02:43.374Z"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "skillFolderHash": "343db72180d05814949fef7d46be96b5c6ee86b3",
+      "installedAt": "2026-07-17T03:04:10.215Z",
+      "updatedAt": "2026-07-17T03:04:10.215Z"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "skillFolderHash": "3116f3e62dbd02b44a598b1aa690d2a8938e8f89",
+      "installedAt": "2026-07-17T03:04:37.166Z",
+      "updatedAt": "2026-07-17T03:04:37.166Z"
+    },
+    "vercel-react-view-transitions": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
+      "skillPath": "skills/react-view-transitions/SKILL.md",
+      "skillFolderHash": "4d46c637057aae90b9ec5280190c25dc0d90ec28",
+      "installedAt": "2026-07-17T03:08:23.194Z",
+      "updatedAt": "2026-07-17T03:08:23.194Z"
+    },
+    "better-auth-best-practices": {
+      "source": "better-auth/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/better-auth/skills.git",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "skillFolderHash": "2ab82b0b744f426903e321f4abcf0440c6e201ca",
+      "pluginName": "auth-skills",
+      "installedAt": "2026-07-17T03:49:12.658Z",
+      "updatedAt": "2026-07-17T03:49:12.658Z"
+    },
+    "magic-ui": {
+      "source": "magicuidesign/magicui",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/magicuidesign/magicui.git",
+      "skillPath": "skills/magic-ui/SKILL.md",
+      "skillFolderHash": "93706427f62b567270438e04b377f4e4b3e5166f",
+      "installedAt": "2026-07-17T06:17:08.544Z",
+      "updatedAt": "2026-07-17T06:17:08.544Z"
+    },
+    "heroui-react": {
+      "source": "heroui-inc/heroui",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/heroui-inc/heroui.git",
+      "skillPath": "skills/heroui-react/SKILL.md",
+      "skillFolderHash": "8520ebb285a61aa24af3cb9fd88b9ee5ffcae00e",
+      "installedAt": "2026-07-17T14:18:45.680Z",
+      "updatedAt": "2026-07-17T14:18:45.680Z"
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "skillFolderHash": "e36b015761c3bd5e2b6977323db9b105b4cd8d5f",
+      "installedAt": "2026-07-17T16:27:15.409Z",
+      "updatedAt": "2026-07-17T17:30:04.919Z"
+    },
+    "lucide-icons": {
+      "source": "aksuharun/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/aksuharun/skills.git",
+      "skillPath": "lucide-icons/SKILL.md",
+      "skillFolderHash": "50c9a59bf51737f5b143ff40ed2227af0d0d9cba",
+      "installedAt": "2026-07-23T16:19:08.596Z",
+      "updatedAt": "2026-07-23T16:19:08.596Z"
+    },
+    "implement_lenis_scroll": {
+      "source": "jerrar670/surf-website",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/jerrar670/surf-website.git",
+      "skillPath": ".agent/skills/implement_lenis_scroll/SKILL.md",
+      "skillFolderHash": "5afe12abc80f42fe6437b9c4d121b009ab54c870",
+      "installedAt": "2026-07-24T10:08:37.169Z",
+      "updatedAt": "2026-07-24T10:08:37.169Z"
+    }
+  },
+  "dismissed": {
+    "findSkillsPrompt": true
+  },
+  "lastSelectedAgents": [
+    "amp",
+    "antigravity",
+    "antigravity-cli",
+    "cline",
+    "codex",
+    "cursor",
+    "deepagents",
+    "gemini-cli",
+    "github-copilot",
+    "kimi-code-cli",
+    "opencode",
+    "warp",
+    "zed",
+    "kilo"
+  ]
+}
