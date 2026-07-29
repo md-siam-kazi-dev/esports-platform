@@ -85,7 +85,7 @@ export default function MatchPage() {
               </div>
             </div>
             <Link href={`/match/${i}`}>
-              <Button className="w-full mt-4" size="sm">
+              <Button variant="success" className="w-full mt-4" size="sm">
                 Join Match
               </Button>
             </Link>

@@ -34,7 +34,7 @@ export default function LoginPage() {
       }
 
       toast.success("Logged in successfully");
-      router.push("/dashboard");
+      router.push("/");
       router.refresh();
     } catch (err) {
       toast.error("Something went wrong. Please try again.");
@@ -85,6 +85,7 @@ export default function LoginPage() {
 
             <Button
               type="submit"
+              variant="success"
               className="w-full"
               disabled={isLoading}
             >
@@ -102,7 +103,7 @@ export default function LoginPage() {
           <p className="text-center text-sm text-muted-foreground mt-6">
             Don't have an account?{" "}
             <Link
-              href="/register"
+              href="/signup"
               className="font-medium text-foreground hover:underline"
             >
               Create one

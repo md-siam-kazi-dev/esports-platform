@@ -1,69 +1,150 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
+import { authClient } from "./auth-client";
 
-type RequestOptions = {
-  method?: string;
-  body?: unknown;
-  headers?: Record<string, string>;
-  params?: Record<string, string | undefined>;
-};
+/**
+ * Base URL for the backend API server.
+ * In production, this would point to the Express/Fastify backend.
+ */
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-class ApiError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-    this.name = "ApiError";
+/**
+ * Fetch a fresh JWT token from Better Auth.
+ * The JWT plugin exposes `GET /api/auth/token` which returns
+ * a short-lived bearer token we can send to the backend.
+ */
+async function getJwtToken(): Promise<string | null> {
+  try {
+    const { data } = await authClient.token() ;
+    return data?.token || null;
+   return null;
+  } catch {
+    return null;
   }
 }
 
-async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, headers = {}, params } = options;
+/**
+ * Typed API response wrapper.
+ */
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
 
-  let url = `${API_BASE_URL}${endpoint}`;
+/**
+ * Generic fetch wrapper that:
+ * 1. Attaches the JWT bearer token from Better Auth
+ * 2. Handles JSON serialization/deserialization
+ * 3. Provides consistent error handling
+ */
+export async function apiRequest<T = unknown>(
+  endpoint: string,
+  options: RequestInit = {}
+  
+): Promise<ApiResponse<T>> {
+  const token = await getJwtToken();
 
-  if (params) {
-    const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined) {
-        searchParams.append(key, value);
-      }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string>),
+  };
+
+  // Attach JWT bearer token if available
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  console.log(headers)
+
+  
+    console.log(`${API_BASE_URL}${endpoint}`)
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers:headers,
     });
-    const queryString = searchParams.toString();
-    if (queryString) {
-      url += `?${queryString}`;
+    
+    console.log(response)
+
+    // Handle non-JSON responses
+    const contentType = response.headers.get("content-type");
+    console.log(contentType)
+    if (contentType && contentType.includes("application/json")) {
+      const body = await response.json();
+
+      if (!response.ok) {
+        return {
+          success: false,
+          error: body.message || body.error || `Request failed with status ${response.status}`,
+        };
+      }
+
+      return {
+        success: true,
+        data: body as T,
+      };
     }
-  }
 
-  const response = await fetch(url, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    credentials: "include",
-  });
+    // Non-JSON response
+    const text = await response.text();
+    if (!response.ok) {
+      return {
+        success: false,
+        error: text || `Request failed with status ${response.status}`,
+      };
+    }
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: "An error occurred" }));
-    throw new ApiError(error.message || "An error occurred", response.status);
-  }
-
-  return response.json();
+    return {
+      success: true,
+      data: text as unknown as T,
+    };
+  //  catch (err) {
+  //   console.log(err)
+  //   return {
+  //     success: false,
+  //     error: err instanceof Error ? err.message : "Network request failed",
+  //   };
+  // }
 }
+
+// ---------------------------------------------------------------------------
+// Public API methods
+// ---------------------------------------------------------------------------
 
 export const api = {
-  get: <T>(endpoint: string, params?: Record<string, string | undefined>) =>
-    request<T>(endpoint, { params }),
+  /**
+   * GET request to the backend.
+   */
+  get: <T = unknown>(endpoint: string) =>
+    apiRequest<T>(endpoint, { method: "GET" }),
 
-  post: <T>(endpoint: string, body: unknown) =>
-    request<T>(endpoint, { method: "POST", body }),
+  /**
+   * POST request to the backend.
+   */
+  post: <T = unknown>(endpoint: string, body?: unknown) =>
+    apiRequest<T>(endpoint, {
+      method: "POST",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
 
-  patch: <T>(endpoint: string, body: unknown) =>
-    request<T>(endpoint, { method: "PATCH", body }),
+  /**
+   * PATCH request to the backend.
+   */
+  patch: <T = unknown>(endpoint: string, body?: unknown) =>
+    apiRequest<T>(endpoint, {
+      method: "PATCH",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
 
-  delete: <T>(endpoint: string) =>
-    request<T>(endpoint, { method: "DELETE" }),
+  /**
+   * PUT request to the backend.
+   */
+  put: <T = unknown>(endpoint: string, body?: unknown) =>
+    apiRequest<T>(endpoint, {
+      method: "PUT",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+
+  /**
+   * DELETE request to the backend.
+   */
+  delete: <T = unknown>(endpoint: string) =>
+    apiRequest<T>(endpoint, { method: "DELETE" }),
 };
-
-export { ApiError };

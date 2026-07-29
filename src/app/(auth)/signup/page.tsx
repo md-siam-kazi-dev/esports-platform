@@ -57,6 +57,8 @@ export default function RegisterPage() {
     e.preventDefault();
     setIsLoading(true);
 
+    console.log(formData)
+
     try {
       // Upload screenshot to ImgBB first
       let ffScreenshotUrl = "";
@@ -113,7 +115,7 @@ export default function RegisterPage() {
           toast.success("Account created! Please wait for admin verification.");
           router.push("/");
         },
-        onError:async(ctx) =>{
+        onError:async(ctx:any) =>{
           console.log(ctx)
           toast.error(ctx.error.message)
         }
@@ -305,6 +307,7 @@ export default function RegisterPage() {
 
             <Button
               type="submit"
+              variant="success"
               className="w-full"
               disabled={isLoading}
             >
@@ -322,7 +325,7 @@ export default function RegisterPage() {
           <p className="text-center text-sm text-muted-foreground mt-6">
             Already have an account?{" "}
             <Link
-              href="/auth/login"
+              href="/signin"
               className="font-medium text-foreground hover:underline"
             >
               Sign in

@@ -1,54 +1,279 @@
 "use client";
 
-import { useEffect, useState } from "react";
-// import { authClient } from "@/lib/auth";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { WalletModal } from "@/components/wallet/WalletModal";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Loader2,
-  Wallet,
   ArrowUpRight,
   ArrowDownLeft,
   Clock,
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/api-client";
+
+interface Transaction {
+  _id: string;
+  type: "deposit" | "withdraw" | string;
+  amount: number;
+  status: "pending" | "approved" | "rejected" | string;
+  method?: string;
+  submitTime: string;
+  paymentNumber?: string;
+  trx?: string;
+}
+
+type FilterType = "all" | "deposit" | "withdraw";
+
+function sortByRecent(txs: Transaction[]): Transaction[] {
+  return [...txs].sort(
+    (a, b) => new Date(b.submitTime).getTime() - new Date(a.submitTime).getTime()
+  );
+}
+
+function filterTxs(txs: Transaction[], filter: FilterType): Transaction[] {
+  if (filter === "all") return txs;
+  return txs.filter((tx) => tx.type === filter);
+}
+
+function FilterTabs({
+  value,
+  onChange,
+}: {
+  value: FilterType;
+  onChange: (v: FilterType) => void;
+}) {
+  const tabs: { key: FilterType; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "deposit", label: "Deposit" },
+    { key: "withdraw", label: "Withdraw" },
+  ];
+
+  return (
+    <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          onClick={() => onChange(tab.key)}
+          className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+            value === tab.key
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const s = status.toLowerCase();
+  const config =
+    s === "approved"
+      ? { icon: CheckCircle2, className: "text-success" }
+      : s === "pending"
+      ? { icon: Clock, className: "text-warning" }
+      : { icon: XCircle, className: "text-destructive" };
+  const Icon = config.icon;
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs capitalize ${config.className}`}>
+      <Icon className="h-3 w-3" />
+      {status}
+    </span>
+  );
+}
+
+function BalanceSkeleton() {
+  return (
+    <div className="border border-border bg-card rounded-lg p-6 animate-pulse">
+      <div className="h-3 w-28 bg-muted rounded" />
+      <div className="h-9 w-48 bg-muted rounded mt-3" />
+      <div className="flex items-center gap-3 mt-4">
+        <div className="h-9 w-28 bg-muted rounded-md" />
+        <div className="h-9 w-28 bg-muted rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="border border-border rounded-lg overflow-hidden divide-y divide-border">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center justify-between p-4 animate-pulse">
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 rounded-full bg-muted" />
+            <div>
+              <div className="h-3.5 w-24 bg-muted rounded" />
+              <div className="h-3 w-32 bg-muted rounded mt-2" />
+            </div>
+          </div>
+          <div className="text-right space-y-2">
+            <div className="h-3.5 w-16 bg-muted rounded ml-auto" />
+            <div className="h-3 w-14 bg-muted rounded ml-auto" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TransactionRow({ tx }: { tx: Transaction }) {
+  const isCredit = tx.type === "deposit";
+
+  return (
+    <div className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+      <div className="flex items-center gap-3">
+        <div
+          className={`p-2 rounded-full ${
+            isCredit ? "bg-success/10" : "bg-destructive/10"
+          }`}
+        >
+          {isCredit ? (
+            <ArrowDownLeft className="h-4 w-4 text-success" />
+          ) : (
+            <ArrowUpRight className="h-4 w-4 text-destructive" />
+          )}
+        </div>
+        <div>
+          <p className="text-sm font-medium text-foreground capitalize">
+            {tx.type}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {tx.method ? `${tx.method} • ` : ""}
+            {new Date(tx.submitTime).toLocaleDateString("en-BD", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })}{" "}
+            {new Date(tx.submitTime).toLocaleTimeString("en-BD", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        </div>
+      </div>
+      <div className="text-right">
+        <p
+          className={`text-sm font-medium tabular-nums ${
+            isCredit ? "text-success" : "text-destructive"
+          }`}
+        >
+          {isCredit ? "+" : "-"}৳{(Math.abs(tx.amount) / 100).toFixed(2)}
+        </p>
+        <StatusBadge status={tx.status} />
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ label }: { label: string }) {
+  return (
+    <div className="border border-border rounded-lg p-8 text-center">
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </div>
+  );
+}
 
 export default function WalletPage() {
   const { data: session, isPending } = useSession();
-  const [mounted, setMounted] = useState(false);
+  const email = session?.user?.email ?? "";
+
   const [depositOpen, setDepositOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [txFilter, setTxFilter] = useState<FilterType>("all");
+  const [withdrawFilter, setWithdrawFilter] = useState<FilterType>("all");
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Fetch wallet balance
+  const {
+    data: walletData,
+    isLoading: isWalletLoading,
+    isError: isWalletError,
+    refetch: refetchWallet,
+  } = useQuery<{ balance: number }>({
+    queryKey: ["wallet", email],
+    queryFn: async () => {
+      const res = await apiRequest<{ balance: number }>(`/api/user/wallet/${email}`, {
+        method: "GET",
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || "Failed to fetch wallet data");
+      }
+      return res.data;
+    },
+    enabled: !!email,
+  });
 
-  if (!mounted || isPending) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+  // Fetch transaction history
+  const {
+    data: transactionsData,
+    isLoading: isTransactionsLoading,
+    isError: isTransactionsError,
+    refetch: refetchTransactions,
+  } = useQuery<Transaction[]>({
+    queryKey: ["transactions", email],
+    queryFn: async () => {
+      const res = await apiRequest<Transaction[]>(`/api/user/transection/${email}`, {
+        method: "GET",
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || "Failed to fetch transactions");
+      }
+      return res.data;
+    },
+    enabled: !!email,
+  });
+
+  // Fetch withdrawal requests
+  const {
+    data: withdrawalsData,
+    isLoading: isWithdrawalsLoading,
+    isError: isWithdrawalsError,
+    refetch: refetchWithdrawals,
+  } = useQuery<Transaction[]>({
+    queryKey: ["withdrawals", email],
+    queryFn: async () => {
+      const res = await apiRequest<Transaction[]>(`/api/user/withdraw/${email}`, {
+        method: "GET",
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || "Failed to fetch withdrawals");
+      }
+      return res.data;
+    },
+    enabled: !!email,
+  });
+
+  const balance = walletData?.balance ?? 0;
+
+  // Sort (most recent first), then filter
+  const sortedTransactions = useMemo(
+    () => sortByRecent(transactionsData ?? []),
+    [transactionsData]
+  );
+  const sortedWithdrawals = useMemo(
+    () => sortByRecent(withdrawalsData ?? []),
+    [withdrawalsData]
+  );
+
+  const visibleTransactions = useMemo(
+    () => filterTxs(sortedTransactions, txFilter),
+    [sortedTransactions, txFilter]
+  );
+  const visibleWithdrawals = useMemo(
+    () => filterTxs(sortedWithdrawals, withdrawFilter),
+    [sortedWithdrawals, withdrawFilter]
+  );
+
+  function handleRefetchAll() {
+    refetchWallet();
+    refetchTransactions();
+    refetchWithdrawals();
   }
-
-  const transactions = [
-    { id: 1, type: "DEPOSIT", amount: 500, status: "APPROVED", method: "BKASH", date: "2024-01-15" },
-    { id: 2, type: "ENTRY_FEE", amount: -100, status: "APPROVED", method: null, date: "2024-01-14" },
-    { id: 3, type: "PAYOUT", amount: 250, status: "APPROVED", method: null, date: "2024-01-13" },
-    { id: 4, type: "WITHDRAWAL", amount: -200, status: "PENDING", method: "NAGAD", date: "2024-01-12" },
-  ];
 
   return (
     <div className="space-y-6">
@@ -62,144 +287,122 @@ export default function WalletPage() {
       </div>
 
       {/* Balance Card */}
-      <div className="border border-border bg-card rounded-lg p-6">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
-          Current Balance
-        </p>
-        <p className="text-3xl md:text-4xl font-bold tabular-nums mt-2 text-foreground">
-          ৳0.00
-        </p>
-        <div className="flex items-center gap-3 mt-4">
-          <Dialog open={depositOpen} onOpenChange={setDepositOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <ArrowDownLeft className="h-4 w-4" />
-                Deposit
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Deposit Funds</DialogTitle>
-              </DialogHeader>
-              <form className="space-y-4 mt-4" onSubmit={(e) => { e.preventDefault(); setIsSubmitting(true); setTimeout(() => { setIsSubmitting(false); setDepositOpen(false); toast.success("Deposit request submitted"); }, 1000); }}>
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (৳)</Label>
-                  <Input id="amount" type="number" placeholder="Enter amount" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="method">Payment Method</Label>
-                  <select id="method" className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" required>
-                    <option value="">Select method</option>
-                    <option value="BKASH">bKash</option>
-                    <option value="NAGAD">Nagad</option>
-                    <option value="ROCKET">Rocket</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="number">Payer Number</Label>
-                  <Input id="number" type="text" placeholder="01XXXXXXXXX" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ref">Reference Number</Label>
-                  <Input id="ref" type="text" placeholder="Transaction ID" required />
-                </div>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? <><Loader2 className="animate-spin" /> Submitting...</> : "Submit Deposit"}
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-
-          <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <ArrowUpRight className="h-4 w-4" />
-                Withdraw
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Withdraw Funds</DialogTitle>
-              </DialogHeader>
-              <form className="space-y-4 mt-4" onSubmit={(e) => { e.preventDefault(); setIsSubmitting(true); setTimeout(() => { setIsSubmitting(false); setWithdrawOpen(false); toast.success("Withdrawal request submitted"); }, 1000); }}>
-                <div className="space-y-2">
-                  <Label htmlFor="w-amount">Amount (৳)</Label>
-                  <Input id="w-amount" type="number" placeholder="Enter amount" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="w-method">Payment Method</Label>
-                  <select id="w-method" className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" required>
-                    <option value="">Select method</option>
-                    <option value="BKASH">bKash</option>
-                    <option value="NAGAD">Nagad</option>
-                    <option value="ROCKET">Rocket</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="w-number">Account Number</Label>
-                  <Input id="w-number" type="text" placeholder="01XXXXXXXXX" required />
-                </div>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? <><Loader2 className="animate-spin" /> Submitting...</> : "Request Withdrawal"}
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+      {isPending || isWalletLoading ? (
+        <BalanceSkeleton />
+      ) : isWalletError ? (
+        <div className="border border-border bg-card rounded-lg p-6 text-center">
+          <p className="text-sm text-destructive">Failed to load wallet data</p>
+          <Button variant="outline" size="sm" className="mt-2" onClick={() => refetchWallet()}>
+            Try Again
+          </Button>
         </div>
+      ) : (
+        <div className="border border-border bg-card rounded-lg p-6">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+            Current Balance
+          </p>
+          <p className="text-3xl md:text-4xl font-bold tabular-nums mt-2 text-foreground">
+            ৳{(balance / 100).toLocaleString("en-BD", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </p>
+          <div className="flex items-center gap-3 mt-4">
+            <WalletModal
+              mode="deposit"
+              open={depositOpen}
+              onOpenChange={setDepositOpen}
+              trigger={
+                <Button variant="success">
+                  <ArrowDownLeft className="h-4 w-4" />
+                  Deposit
+                </Button>
+              }
+              email={email}
+              onSuccess={handleRefetchAll}
+            />
+
+            <WalletModal
+              mode="withdraw"
+              open={withdrawOpen}
+              onOpenChange={setWithdrawOpen}
+              trigger={
+                <Button variant="outline">
+                  <ArrowUpRight className="h-4 w-4" />
+                  Withdraw
+                </Button>
+              }
+              email={email}
+              onSuccess={handleRefetchAll}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Withdrawal Requests */}
+      <div>
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <h2 className="text-xl font-semibold text-foreground">
+            Withdrawal Requests
+          </h2>
+          <FilterTabs value={withdrawFilter} onChange={setWithdrawFilter} />
+        </div>
+        {isPending || isWithdrawalsLoading ? (
+          <ListSkeleton rows={2} />
+        ) : isWithdrawalsError ? (
+          <div className="text-center py-8">
+            <p className="text-sm text-destructive">Failed to load withdrawals</p>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => refetchWithdrawals()}>
+              Try Again
+            </Button>
+          </div>
+        ) : visibleWithdrawals.length === 0 ? (
+          <EmptyState
+            label={
+              withdrawFilter === "all"
+                ? "No withdrawal requests"
+                : `No ${withdrawFilter} requests`
+            }
+          />
+        ) : (
+          <div className="border border-border rounded-lg overflow-hidden divide-y divide-border">
+            {visibleWithdrawals.map((tx) => (
+              <TransactionRow key={tx._id} tx={tx} />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Transaction History */}
       <div>
-        <h2 className="text-xl font-semibold text-foreground mb-4">
-          Transaction History
-        </h2>
-        <div className="border border-border rounded-lg overflow-hidden">
-          <div className="divide-y divide-border">
-            {transactions.map((tx) => (
-              <div key={tx.id} className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-full ${
-                    tx.type === "DEPOSIT" || tx.type === "PAYOUT"
-                      ? "bg-success/10"
-                      : tx.type === "ENTRY_FEE"
-                      ? "bg-warning/10"
-                      : "bg-destructive/10"
-                  }`}>
-                    {tx.type === "DEPOSIT" || tx.type === "PAYOUT" ? (
-                      <ArrowDownLeft className={`h-4 w-4 ${tx.type === "PAYOUT" ? "text-success" : "text-success"}`} />
-                    ) : (
-                      <ArrowUpRight className="h-4 w-4 text-destructive" />
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {tx.type.replace("_", " ")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {tx.method ? `${tx.method} • ` : ""}{tx.date}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className={`text-sm font-medium tabular-nums ${
-                    tx.amount > 0 ? "text-success" : "text-destructive"
-                  }`}>
-                    {tx.amount > 0 ? "+" : ""}৳{Math.abs(tx.amount)}.00
-                  </p>
-                  <span className={`inline-flex items-center gap-1 text-xs ${
-                    tx.status === "APPROVED" ? "text-success" :
-                    tx.status === "PENDING" ? "text-warning" : "text-destructive"
-                  }`}>
-                    {tx.status === "APPROVED" ? <CheckCircle2 className="h-3 w-3" /> :
-                     tx.status === "PENDING" ? <Clock className="h-3 w-3" /> :
-                     <XCircle className="h-3 w-3" />}
-                    {tx.status}
-                  </span>
-                </div>
-              </div>
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <h2 className="text-xl font-semibold text-foreground">
+            Transaction History
+          </h2>
+          <FilterTabs value={txFilter} onChange={setTxFilter} />
+        </div>
+        {isPending || isTransactionsLoading ? (
+          <ListSkeleton rows={4} />
+        ) : isTransactionsError ? (
+          <div className="text-center py-8">
+            <p className="text-sm text-destructive">Failed to load transactions</p>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => refetchTransactions()}>
+              Try Again
+            </Button>
+          </div>
+        ) : visibleTransactions.length === 0 ? (
+          <EmptyState
+            label={
+              txFilter === "all" ? "No transactions yet" : `No ${txFilter} transactions`
+            }
+          />
+        ) : (
+          <div className="border border-border rounded-lg overflow-hidden divide-y divide-border">
+            {visibleTransactions.map((tx) => (
+              <TransactionRow key={tx._id} tx={tx} />
             ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

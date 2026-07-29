@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { BottomNav, Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { Provider } from "@/lib/provider";
@@ -32,8 +33,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
        <Provider>
         <Navbar />
-         {children}
-         <BottomNav />
+        <div className="flex-1 flex flex-col">
+          {children}
+        </div>
+        <Footer />
+        <BottomNav />
        </Provider>
        <Toaster position="top-center"></Toaster>
       </body>

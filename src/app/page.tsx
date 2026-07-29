@@ -20,7 +20,7 @@ export default function HomePage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
             <Link href="/auth/register">
-              <Button size="lg" className="w-full sm:w-auto">
+              <Button size="lg" variant="success" className="w-full sm:w-auto">
                 Join Free Fire Match Today
               </Button>
             </Link>
@@ -41,7 +41,7 @@ export default function HomePage() {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="text-center">
-              <div className="w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 bg-success text-success-foreground rounded-full flex items-center justify-center mx-auto">
                 <Wallet className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-semibold mt-4 text-foreground">
@@ -54,7 +54,7 @@ export default function HomePage() {
             </div>
 
             <div className="text-center">
-              <div className="w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 bg-success text-success-foreground rounded-full flex items-center justify-center mx-auto">
                 <Swords className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-semibold mt-4 text-foreground">
@@ -67,7 +67,7 @@ export default function HomePage() {
             </div>
 
             <div className="text-center">
-              <div className="w-12 h-12 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 bg-success text-success-foreground rounded-full flex items-center justify-center mx-auto">
                 <Gamepad2 className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-semibold mt-4 text-foreground">
@@ -133,7 +133,7 @@ export default function HomePage() {
                   </div>
                 </div>
                 <Link href="/matches" className="block mt-4">
-                  <Button className="w-full" size="sm">
+                  <Button variant="success" className="w-full" size="sm">
                     Join Match
                   </Button>
                 </Link>

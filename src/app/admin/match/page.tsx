@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { authClient } from "@/lib/auth";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Loader2, Plus, Search, MoreHorizontal } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Plus, Search, MoreHorizontal } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -22,32 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function AdminMatchPage() {
-  const { data: session, isPending } = authClient.useSession();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted || isPending) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  const user = session?.user as { role?: string } | undefined;
-  if (!user || user.role !== "ADMIN") {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-muted-foreground">Access denied. Admin only.</p>
-        <Button onClick={() => router.push("/")}>Go Home</Button>
-      </div>
-    );
-  }
 
   const matches = [
     { id: 1, title: "Match #1", mode: "SOLO", status: "UPCOMING", slots: "0/48", entryFee: 1000 },
@@ -58,7 +31,7 @@ export default function AdminMatchPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
+        <div className="text-center sm:text-left">
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">
             Matches
           </h1>
@@ -73,7 +46,7 @@ export default function AdminMatchPage() {
           </div>
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button variant="success">
                 <Plus className="h-4 w-4" />
                 Add Match
               </Button>
@@ -112,7 +85,7 @@ export default function AdminMatchPage() {
                     <Input id="entryFee" type="number" placeholder="1000" required />
                   </div>
                 </div>
-                <Button type="submit" className="w-full">Create Match</Button>
+                <Button type="submit" variant="success" className="w-full">Create Match</Button>
               </form>
             </DialogContent>
           </Dialog>

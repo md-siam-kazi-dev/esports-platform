@@ -1,42 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { authClient } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
-import { Loader2, Users, Trophy, Wallet, TrendingUp } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Users, Trophy, Wallet, TrendingUp } from "lucide-react";
 
 export default function AdminOverviewPage() {
-  const { data: session, isPending } = authClient.useSession();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted || isPending) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  // Check admin role
-  const user = session?.user as { role?: string } | undefined;
-  if (!user || user.role !== "ADMIN") {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-muted-foreground">Access denied. Admin only.</p>
-        <Button onClick={() => router.push("/")}>Go Home</Button>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      <div>
+      <div className="text-center">
         <h1 className="text-2xl md:text-3xl font-bold text-foreground">
           Admin Overview
         </h1>

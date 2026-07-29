@@ -1,123 +1,241 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { authClient } from "@/lib/auth";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/api-client";
+import { Loader2, XCircle, User, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Loader2, Search, Shield, ShieldOff, CheckCircle2, XCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
+import type { Player, FilterTab } from "@/components/admin/player";
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+  PlayerFilters,
+  PlayerTable,
+  PlayerCard,
+  PlayerDetailModal,
+} from "@/components/admin/player";
 
 export default function AdminPlayerPage() {
-  const { data: session, isPending } = authClient.useSession();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<FilterTab>("all");
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Fetch players from backend
+  const {
+    data: playersResponse,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["adminPlayer"],
+    queryFn: async () => {
+      const res = await apiRequest<{ users: Player[] }>("/api/admin/users", {
+        method: "GET",
+      });
+      return res;
+    },
+  });
 
-  if (!mounted || isPending) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+  const players: Player[] = (playersResponse?.data ?? []) as Player[];
 
-  const user = session?.user as { role?: string } | undefined;
-  if (!user || user.role !== "ADMIN") {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-muted-foreground">Access denied. Admin only.</p>
-        <Button onClick={() => router.push("/")}>Go Home</Button>
-      </div>
-    );
-  }
+  // Filter by tab + search
+  const filteredPlayers = useMemo(() => {
+    return players.filter((player) => {
+      // Tab filter
+      if (activeTab === "approved" && player.verificationStatus !== "approved")
+        return false;
+      if (activeTab === "pending" && player.verificationStatus !== "pending")
+        return false;
 
-  const players = [
-    { id: 1, name: "Player 1", email: "player1@example.com", ffUid: "123456789", status: "APPROVED" },
-    { id: 2, name: "Player 2", email: "player2@example.com", ffUid: "987654321", status: "PENDING" },
-    { id: 3, name: "Player 3", email: "player3@example.com", ffUid: "456789123", status: "REJECTED" },
-  ];
+      // Search filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        return (
+          player.name.toLowerCase().includes(q) ||
+          player.email.toLowerCase().includes(q) ||
+          player.ffUid.toLowerCase().includes(q) ||
+          player.ffIgn.toLowerCase().includes(q)
+        );
+      }
+
+      return true;
+    });
+  }, [players, activeTab, searchQuery]);
+
+  // Tab counts
+  const tabCounts = useMemo(() => {
+    return {
+      all: players.length,
+      approved: players.filter((p) => p.verificationStatus === "approved")
+        .length,
+      pending: players.filter((p) => p.verificationStatus === "pending")
+        .length,
+    };
+  }, [players]);
+
+  // Handlers
+  const handleViewDetails = (player: Player) => {
+    setSelectedPlayer(player);
+    setDetailModalOpen(true);
+  };
+
+  const handleApprove = async (playerId: string) => {
+    setApprovingId(playerId);
+    try {
+      // TODO: Implement actual API call
+      // const res = await apiRequest(`/api/admin/users/${playerId}/verification`, {
+      //   method: "PATCH",
+      //   body: { verificationStatus: "approved" },
+      // });
+      // if (res.success) {
+      //   toast.success("Player approved successfully");
+      //   refetch();
+      //   setDetailModalOpen(false);
+      // } else {
+      //   toast.error(res.error || "Failed to approve player");
+      // }
+
+      // Simulate API call — remove when implementing
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      console.log("Approve player:", playerId);
+    } catch (err) {
+      console.error("Approve error:", err);
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const handleReject = async (playerId: string) => {
+    setRejectingId(playerId);
+    try {
+      // TODO: Implement actual API call
+      // const res = await apiRequest(`/api/admin/users/${playerId}/verification`, {
+      //   method: "PATCH",
+      //   body: { verificationStatus: "rejected" },
+      // });
+      // if (res.success) {
+      //   toast.success("Player rejected");
+      //   refetch();
+      //   setDetailModalOpen(false);
+      // } else {
+      //   toast.error(res.error || "Failed to reject player");
+      // }
+
+      // Simulate API call — remove when implementing
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      console.log("Reject player:", playerId);
+    } catch (err) {
+      console.error("Reject error:", err);
+    } finally {
+      setRejectingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">
-            Players
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage registered players
-          </p>
-        </div>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search players..." className="pl-9 w-64" />
-        </div>
-      </div>
+      {/* Filters: Header + Search + Tabs */}
+      <PlayerFilters
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        tabCounts={tabCounts}
+      />
 
-      <div className="border border-border rounded-lg overflow-hidden">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-4 text-sm font-medium text-muted-foreground">Player</th>
-              <th className="text-left p-4 text-sm font-medium text-muted-foreground">FF UID</th>
-              <th className="text-left p-4 text-sm font-medium text-muted-foreground">Status</th>
-              <th className="text-right p-4 text-sm font-medium text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {players.map((player) => (
-              <tr key={player.id} className="hover:bg-muted/50 transition-colors">
-                <td className="p-4">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{player.name}</p>
-                    <p className="text-xs text-muted-foreground">{player.email}</p>
-                  </div>
-                </td>
-                <td className="p-4 text-sm text-foreground">{player.ffUid}</td>
-                <td className="p-4">
-                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded ${
-                    player.status === "APPROVED" ? "text-success bg-success/10" :
-                    player.status === "PENDING" ? "text-warning bg-warning/10" :
-                    "text-destructive bg-destructive/10"
-                  }`}>
-                    {player.status === "APPROVED" ? <CheckCircle2 className="h-3 w-3" /> :
-                     player.status === "PENDING" ? <XCircle className="h-3 w-3" /> :
-                     <ShieldOff className="h-3 w-3" />}
-                    {player.status}
-                  </span>
-                </td>
-                <td className="p-4 text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm">Actions</Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem className="text-success">
-                        <CheckCircle2 className="h-4 w-4" /> Approve
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">
-                        <XCircle className="h-4 w-4" /> Reject
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Shield className="h-4 w-4" /> Change Role
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </td>
-              </tr>
+      {/* Loading State */}
+      {isLoading && (
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">Loading players...</p>
+        </div>
+      )}
+
+      {/* Error State */}
+      {isError && !isLoading && (
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <XCircle className="h-8 w-8 text-destructive" />
+          <p className="text-sm text-destructive font-medium">
+            Failed to load players
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {error instanceof Error
+              ? error.message
+              : "An unexpected error occurred"}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            Try Again
+          </Button>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!isLoading && !isError && filteredPlayers.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <User className="h-10 w-10 text-muted-foreground/50" />
+          <p className="text-sm text-muted-foreground font-medium">
+            {searchQuery
+              ? "No players match your search"
+              : activeTab !== "all"
+              ? `No ${activeTab} players found`
+              : "No players registered yet"}
+          </p>
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSearchQuery("")}
+            >
+              Clear search
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Data Views */}
+      {!isLoading && !isError && filteredPlayers.length > 0 && (
+        <>
+          {/* Desktop Table — hidden on small screens */}
+          <div className="hidden md:block">
+            <PlayerTable
+              players={filteredPlayers}
+              onViewDetails={handleViewDetails}
+              onApprove={handleApprove}
+              onReject={handleReject}
+              approvingId={approvingId}
+              rejectingId={rejectingId}
+            />
+          </div>
+
+          {/* Mobile Cards — shown on small screens */}
+          <div className="md:hidden space-y-3">
+            {filteredPlayers.map((player) => (
+              <PlayerCard
+                key={player._id}
+                player={player}
+                onViewDetails={handleViewDetails}
+                onApprove={handleApprove}
+                onReject={handleReject}
+                isApproving={approvingId === player._id}
+                isRejecting={rejectingId === player._id}
+              />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        </>
+      )}
+
+      {/* Detail Modal */}
+      <PlayerDetailModal
+        player={selectedPlayer}
+        open={detailModalOpen}
+        onOpenChange={setDetailModalOpen}
+        onApprove={handleApprove}
+        onReject={handleReject}
+        isApproving={approvingId === selectedPlayer?._id}
+        isRejecting={rejectingId === selectedPlayer?._id}
+      />
     </div>
   );
 }

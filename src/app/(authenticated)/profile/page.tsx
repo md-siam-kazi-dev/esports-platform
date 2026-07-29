@@ -155,7 +155,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="flex justify-end pt-2">
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" variant="success" disabled={isSaving}>
             {isSaving ? <><Loader2 className="animate-spin" /> Saving...</> : <><Save className="h-4 w-4" /> Save Changes</>}
           </Button>
         </div>
