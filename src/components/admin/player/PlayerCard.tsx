@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
+  Ban,
 } from "lucide-react";
 import type { Player } from "./types";
 import { getInitials, formatTaka } from "./types";
@@ -20,15 +21,19 @@ export function PlayerCard({
   onViewDetails,
   onApprove,
   onReject,
+  onBan,
   isApproving,
   isRejecting,
+  isBanning,
 }: {
   player: Player;
   onViewDetails: (player: Player) => void;
-  onApprove: (playerId: string) => void;
-  onReject: (playerId: string) => void;
+  onApprove: (player: Player) => void;
+  onReject: (player: Player) => void;
+  onBan?: (player: Player) => void;
   isApproving: boolean;
   isRejecting: boolean;
+  isBanning?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -135,13 +140,15 @@ export function PlayerCard({
           <Eye className="h-4 w-4 shrink-0" />
           <span className="sr-only">Details</span>
         </Button>
+
+        {/* Pending → Approve / Reject */}
         {player.verificationStatus === "pending" && (
           <>
             <Button
               variant="success"
               size="sm"
               className="flex-[1_1_auto] min-w-0 h-9 px-2"
-              onClick={() => onApprove(player._id)}
+              onClick={() => onApprove(player)}
               disabled={isApproving}
             >
               {isApproving ? (
@@ -155,7 +162,7 @@ export function PlayerCard({
               variant="destructive"
               size="sm"
               className="flex-[1_1_auto] min-w-0 h-9 px-2"
-              onClick={() => onReject(player._id)}
+              onClick={() => onReject(player)}
               disabled={isRejecting}
             >
               {isRejecting ? (
@@ -166,6 +173,24 @@ export function PlayerCard({
               <span className="sr-only">Reject</span>
             </Button>
           </>
+        )}
+
+        {/* Approved → Ban */}
+        {player.verificationStatus === "approved" && onBan && (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="flex-[1_1_auto] min-w-0 h-9 px-2"
+            onClick={() => onBan(player)}
+            disabled={isBanning}
+          >
+            {isBanning ? (
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+            ) : (
+              <Ban className="h-4 w-4 shrink-0" />
+            )}
+            <span className="sr-only">Ban</span>
+          </Button>
         )}
       </div>
     </div>

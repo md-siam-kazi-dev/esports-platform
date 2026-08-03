@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Search, Trophy } from "lucide-react";
+import { PrizeDistributionModal } from "@/components/matches/PrizeDistributionModal";
 
 export default function MatchesPage() {
+  const [prizeOpen, setPrizeOpen] = useState(false);
+
   const matches = [
     { id: 1, title: "Match #1", mode: "SOLO", gameMode: "Battle Royale", entryFee: 1000, prizePool: 5000, slots: "0/48", status: "UPCOMING" },
     { id: 2, title: "Match #2", mode: "DUO", gameMode: "Battle Royale", entryFee: 2000, prizePool: 8000, slots: "24/48", status: "UPCOMING" },
@@ -49,13 +53,13 @@ export default function MatchesPage() {
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Entry Fee</span>
                 <span className="tabular-nums font-medium text-foreground">
-                  ৳{(match.entryFee / 100).toFixed(2)}
+                  ৳{match.entryFee.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Prize Pool</span>
                 <span className="tabular-nums font-medium text-success">
-                  ৳{(match.prizePool / 100).toFixed(2)}
+                  ৳{match.prizePool.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
@@ -65,14 +69,27 @@ export default function MatchesPage() {
                 </span>
               </div>
             </div>
-            <Link href={`/matches/${match.id}`} className="block mt-4">
-              <Button variant="success" className="w-full" size="sm" disabled={match.status === "FULL"}>
-                {match.status === "FULL" ? "Match Full" : "Join Match"}
+            <div className="mt-4 space-y-2">
+              <Button
+                variant="outline"
+                className="w-full"
+                size="sm"
+                onClick={() => setPrizeOpen(true)}
+              >
+                <Trophy className="h-4 w-4 text-success" />
+                Prize Distribution
               </Button>
-            </Link>
+              <Link href={`/matches/${match.id}`} className="block">
+                <Button variant="success" className="w-full" size="sm" disabled={match.status === "FULL"}>
+                  {match.status === "FULL" ? "Match Full" : "Join Match"}
+                </Button>
+              </Link>
+            </div>
           </div>
         ))}
       </div>
+
+      <PrizeDistributionModal open={prizeOpen} onOpenChange={setPrizeOpen} />
     </div>
   );
 }

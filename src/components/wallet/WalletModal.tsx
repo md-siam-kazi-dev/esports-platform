@@ -42,7 +42,7 @@ interface WalletModalProps {
 function parseAmount(amountStr: string): number | null {
   const amount = parseFloat(amountStr);
   if (isNaN(amount) || amount <= 0) return null;
-  return Math.round(amount * 100);
+  return amount; // no multiplication
 }
 
 // ---------------------------------------------------------------------------

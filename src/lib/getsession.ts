@@ -6,7 +6,6 @@ export default async function  GetSession() {
   const session : any  = await auth.api.getSession({
     headers: await headers(),
   });
-  console.log(session)
   if(session.user.role != "admin"){
     redirect('/hfhfh')
   }

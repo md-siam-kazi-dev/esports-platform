@@ -90,7 +90,7 @@ export default function ResultPage() {
                 <td className={`p-4 text-sm font-medium tabular-nums text-right ${
                   result.prize > 0 ? "text-success" : "text-muted-foreground"
                 }`}>
-                  {result.prize > 0 ? `৳${(result.prize / 100).toFixed(2)}` : "—"}
+                  {result.prize > 0 ? `৳${result.prize.toFixed(2)}` : "—"}
                 </td>
                 <td className="p-4 text-sm text-muted-foreground text-right">{result.date}</td>
               </tr>

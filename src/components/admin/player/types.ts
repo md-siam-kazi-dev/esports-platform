@@ -27,9 +27,8 @@ export type FilterTab = "all" | "approved" | "pending";
 // Pure helpers (no JSX)
 // ---------------------------------------------------------------------------
 
-export function formatTaka(poisha: number): string {
-  const taka = poisha / 100;
-  return `৳${taka.toLocaleString("en-BD", {
+export function formatTaka(amount: number): string {
+  return `৳${amount.toLocaleString("en-BD", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

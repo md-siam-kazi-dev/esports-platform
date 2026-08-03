@@ -37,16 +37,20 @@ export function PlayerDetailModal({
   onOpenChange,
   onApprove,
   onReject,
+  onBan,
   isApproving,
   isRejecting,
+  isBanning,
 }: {
   player: Player | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onApprove: (playerId: string) => void;
-  onReject: (playerId: string) => void;
+  onApprove: (player: Player) => void;
+  onReject: (player: Player) => void;
+  onBan?: (player: Player) => void;
   isApproving: boolean;
   isRejecting: boolean;
+  isBanning?: boolean;
 }) {
   if (!player) return null;
 
@@ -215,7 +219,7 @@ export function PlayerDetailModal({
             <>
               <Button
                 variant="success"
-                onClick={() => onApprove(player._id)}
+                onClick={() => onApprove(player)}
                 disabled={isApproving}
               >
                 {isApproving ? (
@@ -232,7 +236,7 @@ export function PlayerDetailModal({
               </Button>
               <Button
                 variant="destructive"
-                onClick={() => onReject(player._id)}
+                onClick={() => onReject(player)}
                 disabled={isRejecting}
               >
                 {isRejecting ? (
@@ -248,6 +252,27 @@ export function PlayerDetailModal({
                 )}
               </Button>
             </>
+          )}
+
+          {/* Approved → show Ban button */}
+          {player.verificationStatus === "approved" && onBan && (
+            <Button
+              variant="destructive"
+              onClick={() => onBan(player)}
+              disabled={isBanning}
+            >
+              {isBanning ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Banning...
+                </>
+              ) : (
+                <>
+                  <Ban className="h-4 w-4" />
+                  Ban Player
+                </>
+              )}
+            </Button>
           )}
         </DialogFooter>
       </DialogContent>

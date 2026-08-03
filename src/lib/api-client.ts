@@ -13,9 +13,12 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
  */
 async function getJwtToken(): Promise<string | null> {
   try {
-    const { data } = await authClient.token() ;
+    // The jwtClient plugin is typed as `any`, so we cast to access the token method
+    const authClientWithJwt = authClient as unknown as {
+      token: () => Promise<{ data?: { token?: string } | null }>;
+    };
+    const { data } = await authClientWithJwt.token();
     return data?.token || null;
-   return null;
   } catch {
     return null;
   }
@@ -52,27 +55,23 @@ export async function apiRequest<T = unknown>(
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
-  console.log(headers)
 
   
-    console.log(`${API_BASE_URL}${endpoint}`)
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers:headers,
     });
     
-    console.log(response)
 
     // Handle non-JSON responses
     const contentType = response.headers.get("content-type");
-    console.log(contentType)
     if (contentType && contentType.includes("application/json")) {
       const body = await response.json();
 
       if (!response.ok) {
         return {
           success: false,
-          error: body.message || body.error || `Request failed with status ${response.status}`,
+          error: body.message || body.error || body.msg || `Request failed with status ${response.status}`,
         };
       }
 
@@ -96,7 +95,7 @@ export async function apiRequest<T = unknown>(
       data: text as unknown as T,
     };
   //  catch (err) {
-  //   console.log(err)
+  
   //   return {
   //     success: false,
   //     error: err instanceof Error ? err.message : "Network request failed",

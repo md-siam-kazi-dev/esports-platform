@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Eye, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { Eye, CheckCircle2, XCircle, Loader2, Ban } from "lucide-react";
 import type { Player } from "./types";
 import { getInitials, formatTaka } from "./types";
 import { StatusBadge } from "./StatusBadge";
@@ -12,15 +12,19 @@ export function PlayerTable({
   onViewDetails,
   onApprove,
   onReject,
+  onBan,
   approvingId,
   rejectingId,
+  banningId,
 }: {
   players: Player[];
   onViewDetails: (player: Player) => void;
-  onApprove: (playerId: string) => void;
-  onReject: (playerId: string) => void;
-  approvingId: string | null;
-  rejectingId: string | null;
+  onApprove: (player: Player) => void;
+  onReject: (player: Player) => void;
+  onBan?: (player: Player) => void;
+  approvingId?: string;
+  rejectingId?: string;
+  banningId?: string;
 }) {
   return (
     <div className="border border-border rounded-lg overflow-hidden">
@@ -61,13 +65,8 @@ export function PlayerTable({
                 <td className="p-4">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-9 w-9 border border-border shrink-0">
-                      <AvatarImage
-                        src={player.avatarUrl}
-                        alt={player.name}
-                      />
-                      <AvatarFallback>
-                        {getInitials(player.name)}
-                      </AvatarFallback>
+                      <AvatarImage src={player.avatarUrl} alt={player.name} />
+                      <AvatarFallback>{getInitials(player.name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">
@@ -125,13 +124,15 @@ export function PlayerTable({
                       <Eye className="h-3.5 w-3.5 shrink-0" />
                       <span className="hidden lg:inline">Details</span>
                     </Button>
+
+                    {/* Pending → show Approve / Reject */}
                     {player.verificationStatus === "pending" && (
                       <>
                         <Button
                           variant="success"
                           size="sm"
                           className="px-2 lg:px-3"
-                          onClick={() => onApprove(player._id)}
+                          onClick={() => onApprove(player)}
                           disabled={approvingId === player._id}
                         >
                           {approvingId === player._id ? (
@@ -145,7 +146,7 @@ export function PlayerTable({
                           variant="destructive"
                           size="sm"
                           className="px-2 lg:px-3"
-                          onClick={() => onReject(player._id)}
+                          onClick={() => onReject(player)}
                           disabled={rejectingId === player._id}
                         >
                           {rejectingId === player._id ? (
@@ -156,6 +157,24 @@ export function PlayerTable({
                           <span className="hidden lg:inline">Reject</span>
                         </Button>
                       </>
+                    )}
+
+                    {/* Approved → show Ban */}
+                    {player.verificationStatus === "approved" && onBan && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="px-2 lg:px-3"
+                        onClick={() => onBan(player)}
+                        disabled={banningId === player._id}
+                      >
+                        {banningId === player._id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <Ban className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="hidden lg:inline">Ban</span>
+                      </Button>
                     )}
                   </div>
                 </td>

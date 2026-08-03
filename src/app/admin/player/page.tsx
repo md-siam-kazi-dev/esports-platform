@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
-import { Loader2, XCircle, User, Ban } from "lucide-react";
+import { Loader2, XCircle, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner"; // or whatever toast lib you use
 import type { Player, FilterTab } from "@/components/admin/player";
 import {
   PlayerFilters,
@@ -13,13 +14,21 @@ import {
   PlayerDetailModal,
 } from "@/components/admin/player";
 
+type VerifyAction = "approved" | "rejected" | "banned";
+
+interface VerifyPayload {
+  id: string;
+  email?: string;
+  action: VerifyAction;
+}
+
 export default function AdminPlayerPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
+
+  const queryClient = useQueryClient();
 
   // Fetch players from backend
   const {
@@ -38,19 +47,43 @@ export default function AdminPlayerPage() {
     },
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
   const players: Player[] = (playersResponse?.data ?? []) as Player[];
+
+  // ---- Verify mutation (approve / reject) ----
+  const verifyMutation = useMutation({
+    mutationFn: async ({ id, email, action }: VerifyPayload) => {
+      return apiRequest("/api/admin/userverify", {
+        method: "POST",
+        body: JSON.stringify({ id, action }),
+      });
+    },
+    onSuccess: (_data, variables) => {
+      // Refresh the player list so the new verificationStatus (and Banned button) shows up
+      queryClient.invalidateQueries({ queryKey: ["adminPlayer"] });
+
+      const messages: Record<string, string> = {
+        approved: "Player approved successfully",
+        rejected: "Player rejected",
+        banned: "Player banned successfully",
+      };
+      toast.success(messages[variables.action] ?? "Action completed");
+
+      setDetailModalOpen(false);
+    },
+    onError: (err) => {
+      console.error("Verify error:", err);
+      toast.error("Failed to update verification status");
+    },
+  });
 
   // Filter by tab + search
   const filteredPlayers = useMemo(() => {
     return players.filter((player) => {
-      // Tab filter
       if (activeTab === "approved" && player.verificationStatus !== "approved")
         return false;
       if (activeTab === "pending" && player.verificationStatus !== "pending")
         return false;
 
-      // Search filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return (
@@ -65,78 +98,39 @@ export default function AdminPlayerPage() {
     });
   }, [players, activeTab, searchQuery]);
 
-  // Tab counts
   const tabCounts = useMemo(() => {
     return {
       all: players.length,
-      approved: players.filter((p) => p.verificationStatus === "approved")
-        .length,
-      pending: players.filter((p) => p.verificationStatus === "pending")
-        .length,
+      approved: players.filter((p) => p.verificationStatus === "approved").length,
+      pending: players.filter((p) => p.verificationStatus === "pending").length,
     };
   }, [players]);
 
-  // Handlers
   const handleViewDetails = (player: Player) => {
     setSelectedPlayer(player);
     setDetailModalOpen(true);
   };
 
-  const handleApprove = async (playerId: string) => {
-    setApprovingId(playerId);
-    try {
-      // TODO: Implement actual API call
-      // const res = await apiRequest(`/api/admin/users/${playerId}/verification`, {
-      //   method: "PATCH",
-      //   body: { verificationStatus: "approved" },
-      // });
-      // if (res.success) {
-      //   toast.success("Player approved successfully");
-      //   refetch();
-      //   setDetailModalOpen(false);
-      // } else {
-      //   toast.error(res.error || "Failed to approve player");
-      // }
-
-      // Simulate API call — remove when implementing
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Approve player:", playerId);
-    } catch (err) {
-      console.error("Approve error:", err);
-    } finally {
-      setApprovingId(null);
-    }
+  // ---- Simple wrappers that call the mutation ----
+  const handleApprove = (player: Player) => {
+    verifyMutation.mutate({ id: player._id, email: player.email, action: "approved" });
   };
 
-  const handleReject = async (playerId: string) => {
-    setRejectingId(playerId);
-    try {
-      // TODO: Implement actual API call
-      // const res = await apiRequest(`/api/admin/users/${playerId}/verification`, {
-      //   method: "PATCH",
-      //   body: { verificationStatus: "rejected" },
-      // });
-      // if (res.success) {
-      //   toast.success("Player rejected");
-      //   refetch();
-      //   setDetailModalOpen(false);
-      // } else {
-      //   toast.error(res.error || "Failed to reject player");
-      // }
-
-      // Simulate API call — remove when implementing
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Reject player:", playerId);
-    } catch (err) {
-      console.error("Reject error:", err);
-    } finally {
-      setRejectingId(null);
-    }
+  const handleReject = (player: Player) => {
+    verifyMutation.mutate({ id: player._id, email: player.email, action: "rejected" });
   };
+
+  const handleBan = (player: Player) => {
+    verifyMutation.mutate({ id: player._id, action: "banned" });
+  };
+
+  // Track which specific row is loading (mutation only stores the last variables)
+  const isMutatingId =
+    verifyMutation.isPending ? verifyMutation.variables?.id : undefined;
+  const isMutatingAction = verifyMutation.variables?.action;
 
   return (
     <div className="space-y-6">
-      {/* Filters: Header + Search + Tabs */}
       <PlayerFilters
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -145,7 +139,6 @@ export default function AdminPlayerPage() {
         tabCounts={tabCounts}
       />
 
-      {/* Loading State */}
       {isLoading && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -153,17 +146,12 @@ export default function AdminPlayerPage() {
         </div>
       )}
 
-      {/* Error State */}
       {isError && !isLoading && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <XCircle className="h-8 w-8 text-destructive" />
-          <p className="text-sm text-destructive font-medium">
-            Failed to load players
-          </p>
+          <p className="text-sm text-destructive font-medium">Failed to load players</p>
           <p className="text-xs text-muted-foreground">
-            {error instanceof Error
-              ? error.message
-              : "An unexpected error occurred"}
+            {error instanceof Error ? error.message : "An unexpected error occurred"}
           </p>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             Try Again
@@ -171,7 +159,6 @@ export default function AdminPlayerPage() {
         </div>
       )}
 
-      {/* Empty State */}
       {!isLoading && !isError && filteredPlayers.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <User className="h-10 w-10 text-muted-foreground/50" />
@@ -183,33 +170,28 @@ export default function AdminPlayerPage() {
               : "No players registered yet"}
           </p>
           {searchQuery && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSearchQuery("")}
-            >
+            <Button variant="ghost" size="sm" onClick={() => setSearchQuery("")}>
               Clear search
             </Button>
           )}
         </div>
       )}
 
-      {/* Data Views */}
       {!isLoading && !isError && filteredPlayers.length > 0 && (
         <>
-          {/* Desktop Table — hidden on small screens */}
           <div className="hidden md:block">
             <PlayerTable
               players={filteredPlayers}
               onViewDetails={handleViewDetails}
               onApprove={handleApprove}
               onReject={handleReject}
-              approvingId={approvingId}
-              rejectingId={rejectingId}
+              onBan={handleBan}
+              approvingId={isMutatingAction === "approved" ? isMutatingId : undefined}
+              rejectingId={isMutatingAction === "rejected" ? isMutatingId : undefined}
+              banningId={isMutatingAction === "banned" ? isMutatingId : undefined}
             />
           </div>
 
-          {/* Mobile Cards — shown on small screens */}
           <div className="md:hidden space-y-3">
             {filteredPlayers.map((player) => (
               <PlayerCard
@@ -218,23 +200,26 @@ export default function AdminPlayerPage() {
                 onViewDetails={handleViewDetails}
                 onApprove={handleApprove}
                 onReject={handleReject}
-                isApproving={approvingId === player._id}
-                isRejecting={rejectingId === player._id}
+                onBan={handleBan}
+                isApproving={isMutatingAction === "approved" && isMutatingId === player._id}
+                isRejecting={isMutatingAction === "rejected" && isMutatingId === player._id}
+                isBanning={isMutatingAction === "banned" && isMutatingId === player._id}
               />
             ))}
           </div>
         </>
       )}
 
-      {/* Detail Modal */}
       <PlayerDetailModal
         player={selectedPlayer}
         open={detailModalOpen}
         onOpenChange={setDetailModalOpen}
         onApprove={handleApprove}
         onReject={handleReject}
-        isApproving={approvingId === selectedPlayer?._id}
-        isRejecting={rejectingId === selectedPlayer?._id}
+        onBan={handleBan}
+        isApproving={isMutatingAction === "approved" && isMutatingId === selectedPlayer?._id}
+        isRejecting={isMutatingAction === "rejected" && isMutatingId === selectedPlayer?._id}
+        isBanning={isMutatingAction === "banned" && isMutatingId === selectedPlayer?._id}
       />
     </div>
   );

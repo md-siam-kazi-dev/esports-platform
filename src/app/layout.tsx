@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { BottomNav, Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
-import { Toaster } from "sonner";
 import "./globals.css";
 import { Provider } from "@/lib/provider";
+import { ThemeToaster } from "@/components/theme-toaster";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -38,8 +38,8 @@ export default function RootLayout({
         </div>
         <Footer />
         <BottomNav />
+        <ThemeToaster />
        </Provider>
-       <Toaster position="top-center"></Toaster>
       </body>
     </html>
   );

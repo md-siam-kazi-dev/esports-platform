@@ -57,7 +57,6 @@ export default function RegisterPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    console.log(formData)
 
     try {
       // Upload screenshot to ImgBB first
@@ -116,7 +115,6 @@ export default function RegisterPage() {
           router.push("/");
         },
         onError:async(ctx:any) =>{
-          console.log(ctx)
           toast.error(ctx.error.message)
         }
       }

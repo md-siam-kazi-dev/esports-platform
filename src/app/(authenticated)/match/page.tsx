@@ -7,10 +7,12 @@ import { Loader2, Trophy, Search, Filter } from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/lib/auth-client";
+import { PrizeDistributionModal } from "@/components/matches/PrizeDistributionModal";
 
 export default function MatchPage() {
   const { data: session, isPending } = useSession();
   const [mounted, setMounted] = useState(false);
+  const [prizeOpen, setPrizeOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -84,14 +86,27 @@ export default function MatchPage() {
                 </span>
               </div>
             </div>
-            <Link href={`/match/${i}`}>
-              <Button variant="success" className="w-full mt-4" size="sm">
-                Join Match
+            <div className="mt-4 space-y-2">
+              <Button
+                variant="outline"
+                className="w-full"
+                size="sm"
+                onClick={() => setPrizeOpen(true)}
+              >
+                <Trophy className="h-4 w-4 text-success" />
+                Prize Distribution
               </Button>
-            </Link>
+              <Link href={`/match/${i}`} className="block">
+                <Button variant="success" className="w-full" size="sm">
+                  Join Match
+                </Button>
+              </Link>
+            </div>
           </div>
         ))}
       </div>
+
+      <PrizeDistributionModal open={prizeOpen} onOpenChange={setPrizeOpen} />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
 import { useSession } from "@/lib/auth-client";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
+import { toast } from "sonner";
 
 interface Transaction {
   _id: string;
@@ -163,7 +164,7 @@ function TransactionRow({ tx }: { tx: Transaction }) {
             isCredit ? "text-success" : "text-destructive"
           }`}
         >
-          {isCredit ? "+" : "-"}৳{(Math.abs(tx.amount) / 100).toFixed(2)}
+          {isCredit ? "+" : "-"}৳{(Math.abs(tx.amount)).toFixed(2)}
         </p>
         <StatusBadge status={tx.status} />
       </div>
@@ -182,11 +183,12 @@ function EmptyState({ label }: { label: string }) {
 export default function WalletPage() {
   const { data: session, isPending } = useSession();
   const email = session?.user?.email ?? "";
+  const verificationStatus = (session?.user as any)?.verificationStatus ?? "pending";
 
   const [depositOpen, setDepositOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [txFilter, setTxFilter] = useState<FilterType>("all");
-  const [withdrawFilter, setWithdrawFilter] = useState<FilterType>("all");
+  // const [withdrawFilter, setWithdrawFilter] = useState<FilterType>("all");
 
   // Fetch wallet balance
   const {
@@ -203,6 +205,8 @@ export default function WalletPage() {
       if (!res.success || !res.data) {
         throw new Error(res.error || "Failed to fetch wallet data");
       }
+      
+
       return res.data;
     },
     enabled: !!email,
@@ -223,31 +227,31 @@ export default function WalletPage() {
       if (!res.success || !res.data) {
         throw new Error(res.error || "Failed to fetch transactions");
       }
+      
       return res.data;
     },
     enabled: !!email,
   });
 
   // Fetch withdrawal requests
-  const {
-    data: withdrawalsData,
-    isLoading: isWithdrawalsLoading,
-    isError: isWithdrawalsError,
-    refetch: refetchWithdrawals,
-  } = useQuery<Transaction[]>({
-    queryKey: ["withdrawals", email],
-    queryFn: async () => {
-      const res = await apiRequest<Transaction[]>(`/api/user/withdraw/${email}`, {
-        method: "GET",
-      });
-      if (!res.success || !res.data) {
-        throw new Error(res.error || "Failed to fetch withdrawals");
-      }
-      return res.data;
-    },
-    enabled: !!email,
-  });
-
+  // const {
+  //   data: withdrawalsData,
+  //   isLoading: isWithdrawalsLoading,
+  //   isError: isWithdrawalsError,
+  //   refetch: refetchWithdrawals,
+  // } = useQuery<Transaction[]>({
+  //   queryKey: ["withdrawals", email],
+  //   queryFn: async () => {
+  //     const res = await apiRequest<Transaction[]>(`/api/user/withdraw/${email}`, {
+  //       method: "GET",
+  //     });
+  //     if (!res.success || !res.data) {
+  //       throw new Error(res.error || "Failed to fetch withdrawals");
+  //     }
+  //     return res.data;
+  //   },
+  //   enabled: !!email,
+  // });
   const balance = walletData?.balance ?? 0;
 
   // Sort (most recent first), then filter
@@ -255,24 +259,48 @@ export default function WalletPage() {
     () => sortByRecent(transactionsData ?? []),
     [transactionsData]
   );
-  const sortedWithdrawals = useMemo(
-    () => sortByRecent(withdrawalsData ?? []),
-    [withdrawalsData]
-  );
+  // const sortedWithdrawals = useMemo(
+  //   () => sortByRecent(withdrawalsData ?? []),
+  //   [withdrawalsData]
+  // );
 
   const visibleTransactions = useMemo(
     () => filterTxs(sortedTransactions, txFilter),
     [sortedTransactions, txFilter]
   );
-  const visibleWithdrawals = useMemo(
-    () => filterTxs(sortedWithdrawals, withdrawFilter),
-    [sortedWithdrawals, withdrawFilter]
-  );
+  // const visibleWithdrawals = useMemo(
+  //   () => filterTxs(sortedWithdrawals, withdrawFilter),
+  //   [sortedWithdrawals, withdrawFilter]
+  // );
 
   function handleRefetchAll() {
     refetchWallet();
     refetchTransactions();
-    refetchWithdrawals();
+   
+  }
+
+  function handleDepositOpenChange(open: boolean) {
+    if (open && verificationStatus === "pending") {
+      toast.error("Your account verification is pending. You can deposit after admin approval.");
+      return;
+    }
+    setDepositOpen(open);
+  }
+
+  function handleWithdrawOpenChange(open: boolean) {
+    if (open && verificationStatus !== "approved") {
+      toast.error(
+        verificationStatus === "pending"
+          ? "Your account verification is pending. You can withdraw after admin approval."
+          : "Your account verification was rejected. You cannot withdraw."
+      );
+      return;
+    }
+    if (open && balance < 50) {
+      toast.error("You cannot withdraw less than ৳50");
+      return;
+    }
+    setWithdrawOpen(open);
   }
 
   return (
@@ -302,7 +330,7 @@ export default function WalletPage() {
             Current Balance
           </p>
           <p className="text-3xl md:text-4xl font-bold tabular-nums mt-2 text-foreground">
-            ৳{(balance / 100).toLocaleString("en-BD", {
+            ৳{balance.toLocaleString("en-BD", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}
@@ -311,7 +339,7 @@ export default function WalletPage() {
             <WalletModal
               mode="deposit"
               open={depositOpen}
-              onOpenChange={setDepositOpen}
+              onOpenChange={handleDepositOpenChange}
               trigger={
                 <Button variant="success">
                   <ArrowDownLeft className="h-4 w-4" />
@@ -325,7 +353,7 @@ export default function WalletPage() {
             <WalletModal
               mode="withdraw"
               open={withdrawOpen}
-              onOpenChange={setWithdrawOpen}
+              onOpenChange={handleWithdrawOpenChange}
               trigger={
                 <Button variant="outline">
                   <ArrowUpRight className="h-4 w-4" />
@@ -340,7 +368,7 @@ export default function WalletPage() {
       )}
 
       {/* Withdrawal Requests */}
-      <div>
+      {/* <div>
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h2 className="text-xl font-semibold text-foreground">
             Withdrawal Requests
@@ -371,7 +399,7 @@ export default function WalletPage() {
             ))}
           </div>
         )}
-      </div>
+      </div> */}
 
       {/* Transaction History */}
       <div>
