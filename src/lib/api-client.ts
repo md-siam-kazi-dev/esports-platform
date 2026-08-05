@@ -2,9 +2,12 @@ import { authClient } from "./auth-client";
 
 /**
  * Base URL for the backend API server.
- * In production, this would point to the Express/Fastify backend.
+ *
+ * We call the backend directly using the `NEXT_PUBLIC_API_URL` environment
+ * variable (see .env.local). This avoids any separate proxy/rewrite route.
  */
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_BASE_URL: string =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "";
 
 /**
  * Fetch a fresh JWT token from Better Auth.
@@ -42,26 +45,26 @@ export interface ApiResponse<T = unknown> {
 export async function apiRequest<T = unknown>(
   endpoint: string,
   options: RequestInit = {}
-  
 ): Promise<ApiResponse<T>> {
-  const token = await getJwtToken();
+  try {
+    const token = await getJwtToken();
 
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(options.headers as Record<string, string>),
-  };
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(options.headers as Record<string, string>),
+    };
 
-  // Attach JWT bearer token if available
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
+    // Attach JWT bearer token if available
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    console.log(API_BASE_URL)
 
-  
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
-      headers:headers,
+      headers,
     });
-    
+    console.log(response)
 
     // Handle non-JSON responses
     const contentType = response.headers.get("content-type");
@@ -71,7 +74,11 @@ export async function apiRequest<T = unknown>(
       if (!response.ok) {
         return {
           success: false,
-          error: body.message || body.error || body.msg || `Request failed with status ${response.status}`,
+          error:
+            body.message ||
+            body.error ||
+            body.msg ||
+            `Request failed with status ${response.status}`,
         };
       }
 
@@ -94,13 +101,12 @@ export async function apiRequest<T = unknown>(
       success: true,
       data: text as unknown as T,
     };
-  //  catch (err) {
-  
-  //   return {
-  //     success: false,
-  //     error: err instanceof Error ? err.message : "Network request failed",
-  //   };
-  // }
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Network request failed",
+    };
+  }
 }
 
 // ---------------------------------------------------------------------------
