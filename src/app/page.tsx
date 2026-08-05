@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -219,9 +220,7 @@ function MatchCard({
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {Math.round(progress)}% booked
-          </p>
+         
         </div>
 
         <div className="mt-4 space-y-2">
@@ -419,6 +418,7 @@ function JoinMatchModal({
 
 function UpcomingMatches() {
   const { data: session, isPending: isSessionLoading } = useSession();
+  const router = useRouter();
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
 
@@ -478,6 +478,7 @@ function UpcomingMatches() {
 
     if (!session?.user) {
       toast.error("Please login to join a match");
+      router.push("/signin");
       return;
     }
 

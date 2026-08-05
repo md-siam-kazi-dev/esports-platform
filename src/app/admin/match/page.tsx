@@ -31,6 +31,7 @@ import {
   type BookedPlayer,
 } from "@/components/admin/match/BookedPlayersModal";
 import { SetResultModal } from "@/components/admin/match/SetResultModal";
+import { AddRoomModal } from "@/components/admin/match/AddRoomModal";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -189,6 +190,8 @@ export default function AdminMatchPage() {
   const [bookedOpen, setBookedOpen] = useState(false);
   const [resultMatch, setResultMatch] = useState<Match | null>(null);
   const [resultOpen, setResultOpen] = useState(false);
+  const [roomMatch, setRoomMatch] = useState<Match | null>(null);
+  const [roomOpen, setRoomOpen] = useState(false);
   const queryClient = useQueryClient();
 
   // Fetch matches from backend
@@ -432,7 +435,14 @@ export default function AdminMatchPage() {
                   </td>
                   <td className="p-4">
                     <div className="flex items-center justify-end gap-2">
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setRoomMatch(match);
+                          setRoomOpen(true);
+                        }}
+                      >
                         <DoorOpen className="h-3.5 w-3.5" />
                         Add Room
                       </Button>
@@ -505,7 +515,15 @@ export default function AdminMatchPage() {
               </div>
 
               <div className="flex gap-2 pt-1">
-                <Button variant="outline" size="sm" className="flex-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => {
+                    setRoomMatch(match);
+                    setRoomOpen(true);
+                  }}
+                >
                   <DoorOpen className="h-3.5 w-3.5" />
                   Add Room
                 </Button>
@@ -552,6 +570,13 @@ export default function AdminMatchPage() {
         matchId={resultMatch?._id ?? ""}
         matchTitle={resultMatch?.title ?? ""}
         players={resultMatch?.bookedPlayer ?? []}
+      />
+
+      <AddRoomModal
+        open={roomOpen}
+        onOpenChange={setRoomOpen}
+        matchId={roomMatch?._id ?? ""}
+        matchTitle={roomMatch?.title ?? ""}
       />
     </div>
   );
