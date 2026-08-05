@@ -59,44 +59,34 @@ export default function RegisterPage() {
 
 
     try {
-      // Upload screenshot to ImgBB first
+      async function uploadImage(file: File, label: string) {
+        const body = new FormData();
+        body.append("image", file);
+        const res = await fetch("/api/upload-image", { method: "POST", body });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          toast.error(`Failed to upload ${label}`);
+          throw new Error(data.error || "upload failed");
+        }
+        return data.url as string;
+      }
+
+      // Upload screenshot to ImgBB via server-side route
       let ffScreenshotUrl = "";
       if (screenshot) {
-        const formDataImg = new FormData();
-        formDataImg.append("image", screenshot);
-        const imgBBResponse = await fetch(
-          `https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_API_KEY}`,
-          {
-            method: "POST",
-            body: formDataImg,
-          }
-        );
-        const imgBBData = await imgBBResponse.json();
-        if (imgBBData.success) {
-          ffScreenshotUrl = imgBBData.data.url;
-        } else {
-          toast.error("Failed to upload screenshot");
+        try {
+          ffScreenshotUrl = await uploadImage(screenshot, "screenshot");
+        } catch {
           return;
         }
       }
 
-      // Upload avatar to ImgBB
+      // Upload avatar to ImgBB via server-side route
       let avatarUrl = "";
       if (avatar) {
-        const formDataImg = new FormData();
-        formDataImg.append("image", avatar);
-        const imgBBResponse = await fetch(
-          `https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_API_KEY}`,
-          {
-            method: "POST",
-            body: formDataImg,
-          }
-        );
-        const imgBBData = await imgBBResponse.json();
-        if (imgBBData.success) {
-          avatarUrl = imgBBData.data.url;
-        } else {
-          toast.error("Failed to upload avatar");
+        try {
+          avatarUrl = await uploadImage(avatar, "avatar");
+        } catch {
           return;
         }
       }
