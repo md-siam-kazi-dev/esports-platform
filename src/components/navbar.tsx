@@ -24,7 +24,6 @@ import {
    Home,
    Trophy,
    Wallet,
-   ClipboardList,
    Users,
    ArrowUpCircle,
    ArrowDownCircle,
@@ -45,7 +44,6 @@ import { auth } from "@/lib/auth";
 
 const PUBLIC_NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/result", label: "Result", icon: ClipboardList },
   { href: "/signin", label: "Sign In", icon: LogIn },
   { href: "/signup", label: "Sign Up", icon: UserPlus },
 ] as const;
@@ -54,7 +52,6 @@ const USER_NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/match", label: "Match", icon: Trophy },
   { href: "/wallet", label: "Wallet", icon: Wallet },
-  { href: "/result", label: "Result", icon: ClipboardList },
   { href: "/profile", label: "Profile", icon: User },
 ] as const;
 

@@ -11,21 +11,19 @@ import {
   Wallet,
   CalendarClock,
   Timer,
-  Loader2,
-  CheckCircle2,
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PrizeDistributionModal } from "@/components/matches/PrizeDistributionModal";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+  BookedPlayersModal,
+  type BookedPlayer,
+} from "@/components/admin/match/BookedPlayersModal";
+import {
+  JoinMatchModal,
+  type UserInfo,
+} from "@/components/matches/JoinMatchModal";
+import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api-client";
 import { toast } from "sonner";
@@ -43,29 +41,8 @@ interface Match {
   entryFee: number;
   prizeMoney: number;
   matchTime: string;
-  bookedPlayer: unknown[];
+  bookedPlayer: BookedPlayer[];
   result: unknown[];
-}
-
-interface JoinMatchPayload {
-  matchId: string;
-  player: {
-    ffIgn: string;
-    avatarUrl?: string;
-    name: string;
-    email: string;
-    _id: string;
-  };
-}
-
-interface UserInfo {
-  _id: string;
-  name: string;
-  email: string;
-  ffIgn?: string;
-  avatarUrl?: string;
-  walletBalance: number;
-  totalMatch?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -152,6 +129,7 @@ function MatchCard({
   const progress = total > 0 ? Math.min((booked / total) * 100, 100) : 0;
   const isFull = booked >= total;
   const [prizeOpen, setPrizeOpen] = useState(false);
+  const [bookedOpen, setBookedOpen] = useState(false);
 
   return (
     <div className="border border-border bg-card rounded-lg overflow-hidden flex flex-col">
@@ -228,6 +206,15 @@ function MatchCard({
             variant="outline"
             className="w-full"
             size="sm"
+            onClick={() => setBookedOpen(true)}
+          >
+            <Users className="h-4 w-4" />
+            Booked Player
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full"
+            size="sm"
             onClick={() => setPrizeOpen(true)}
           >
             <Trophy className="h-4 w-4 text-success" />
@@ -245,170 +232,15 @@ function MatchCard({
         </div>
       </div>
 
+      <BookedPlayersModal
+        open={bookedOpen}
+        onOpenChange={setBookedOpen}
+        matchTitle={match.title}
+        players={match.bookedPlayer ?? []}
+      />
+
       <PrizeDistributionModal open={prizeOpen} onOpenChange={setPrizeOpen} />
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Join Match Modal
-// ---------------------------------------------------------------------------
-
-function JoinMatchModal({
-  match,
-  open,
-  onOpenChange,
-  userInfo,
-}: {
-  match: Match | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  userInfo: UserInfo | null;
-}) {
-  const { data: session } = useSession();
-  const queryClient = useQueryClient();
-
-  const user = session?.user as
-    | {
-        id: string;
-        name?: string;
-        email: string;
-        image?: string;
-        ffIgn?: string;
-      }
-    | undefined;
-
-  const playerName = userInfo?.name ?? user?.name ?? "";
-  const playerEmail = userInfo?.email ?? user?.email ?? "";
-  const playerFfIgn = userInfo?.ffIgn ?? user?.ffIgn ?? "";
-  const playerAvatar = userInfo?.avatarUrl ?? user?.image;
-  const balance = userInfo?.walletBalance ?? 0;
-
-  const joinMutation = useMutation({
-    mutationKey: ["joinMatch", match?._id],
-    mutationFn: async (payload: JoinMatchPayload) => {
-      const res = await apiRequest<{ msg: string }>("/api/user/joinmatch", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      if (!res.success) throw new Error(res.error || "Failed to join match");
-      return res.data;
-    },
-    onSuccess: (data) => {
-      toast.success(data?.msg || "Match joined successfully");
-      onOpenChange(false);
-      queryClient.invalidateQueries({ queryKey: ["publicUpcomingMatches"] });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message);
-    },
-  });
-
-  function handleConfirm() {
-    if (!match || !user) return;
-
-    joinMutation.mutate({
-      matchId: match._id,
-      player: {
-        ffIgn: playerFfIgn,
-        avatarUrl: playerAvatar,
-        name: playerName,
-        email: playerEmail,
-        _id: user.id,
-      },
-    });
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Swords className="h-5 w-5 text-success" />
-            Confirm Match Entry
-          </DialogTitle>
-          <DialogDescription>
-            You are about to join this match. Please confirm the entry details below.
-          </DialogDescription>
-        </DialogHeader>
-
-        {match && (
-          <div className="space-y-4 mt-2">
-            <div className="border border-border rounded-lg p-4 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Match</span>
-                <span className="font-medium text-foreground">{match.title}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Mode</span>
-                <span className="font-medium text-foreground">{match.mode} • {match.gameMode}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Entry Fee</span>
-                <span className="font-medium text-foreground tabular-nums">
-                  {formatTaka(match.entryFee)}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Date</span>
-                <span className="font-medium text-foreground">{formatMatchDate(match.matchTime)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Time</span>
-                <span className="font-medium text-foreground">{formatMatchTime(match.matchTime)}</span>
-              </div>
-            </div>
-
-            {user && (
-              <div className="border border-border rounded-lg p-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Player Name</span>
-                  <span className="font-medium text-foreground">{playerName}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">FF IGN</span>
-                  <span className="font-medium text-foreground">{playerFfIgn}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Email</span>
-                  <span className="font-medium text-foreground truncate max-w-[180px]">{playerEmail}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Wallet Balance</span>
-                  <span className={`font-medium tabular-nums ${balance < (match?.entryFee ?? 0) ? "text-destructive" : "text-success"}`}>
-                    {formatTaka(balance)}
-                  </span>
-                </div>
-                {balance < (match?.entryFee ?? 0) && (
-                  <p className="text-xs text-destructive">
-                    Insufficient balance. Please deposit first.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={joinMutation.isPending}>
-            Cancel
-          </Button>
-          <Button variant="success" onClick={handleConfirm} disabled={joinMutation.isPending || !user || !match}>
-            {joinMutation.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Joining...
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="h-4 w-4" />
-                Confirm & Pay Entry Fee
-              </>
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -467,9 +299,12 @@ function UpcomingMatches() {
     },
   });
 
-  // Filter only future matches and take the first 3
+  // Filter only future matches, sort by soonest first, and take the first 3
   const upcoming = (matches ?? [])
     .filter((m) => new Date(m.matchTime).getTime() > Date.now())
+    .sort(
+      (a, b) => new Date(a.matchTime).getTime() - new Date(b.matchTime).getTime()
+    )
     .slice(0, 3);
 
   function handleJoin(match: Match) {
@@ -577,11 +412,6 @@ export default function HomePage() {
             Fire players.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-            <Link href="/auth/register">
-              <Button size="lg" variant="success" className="w-full sm:w-auto">
-                Join Free Fire Match Today
-              </Button>
-            </Link>
             <Link href="/matches">
               <Button variant="outline" size="lg" className="w-full sm:w-auto">
                 Browse Matches

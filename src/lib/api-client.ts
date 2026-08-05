@@ -58,13 +58,13 @@ export async function apiRequest<T = unknown>(
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
     }
-    console.log(API_BASE_URL)
+   
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers,
     });
-    console.log(response)
+    
 
     // Handle non-JSON responses
     const contentType = response.headers.get("content-type");

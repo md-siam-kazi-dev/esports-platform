@@ -21,12 +21,7 @@ export function Footer() {
             <Link href="/matches" className="hover:text-foreground transition-colors">
               Matches
             </Link>
-            <Link href="/result" className="hover:text-foreground transition-colors">
-              Results
-            </Link>
-            <Link href="/signin" className="hover:text-foreground transition-colors">
-              Sign In
-            </Link>
+            
           </nav>
 
           {/* Copyright */}

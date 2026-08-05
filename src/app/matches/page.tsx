@@ -14,6 +14,14 @@ import {
   Swords,
 } from "lucide-react";
 import { PrizeDistributionModal } from "@/components/matches/PrizeDistributionModal";
+import {
+  JoinMatchModal,
+  type UserInfo,
+} from "@/components/matches/JoinMatchModal";
+import {
+  BookedPlayersModal,
+  type BookedPlayer,
+} from "@/components/admin/match/BookedPlayersModal";
 import { useSession } from "@/lib/auth-client";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
@@ -32,11 +40,7 @@ interface Match {
   entryFee: number;
   prizeMoney: number;
   matchTime: string;
-  bookedPlayer: Array<{
-    _id?: string;
-    userId?: string;
-    name?: string;
-  }>;
+  bookedPlayer: BookedPlayer[];
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +128,7 @@ function MatchCard({
   const total = match.slotCount;
   const progress = total > 0 ? Math.min((booked / total) * 100, 100) : 0;
   const isFull = booked >= total;
+  const [bookedOpen, setBookedOpen] = useState(false);
 
   return (
     <div className="border border-border bg-card rounded-lg overflow-hidden flex flex-col">
@@ -202,6 +207,15 @@ function MatchCard({
             variant="outline"
             className="w-full"
             size="sm"
+            onClick={() => setBookedOpen(true)}
+          >
+            <Users className="h-4 w-4" />
+            Booked Player
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full"
+            size="sm"
             onClick={onPrize}
           >
             <Trophy className="h-4 w-4 text-success" />
@@ -218,6 +232,13 @@ function MatchCard({
           </Button>
         </div>
       </div>
+
+      <BookedPlayersModal
+        open={bookedOpen}
+        onOpenChange={setBookedOpen}
+        matchTitle={match.title}
+        players={match.bookedPlayer ?? []}
+      />
     </div>
   );
 }
@@ -231,6 +252,35 @@ export default function MatchesPage() {
   const router = useRouter();
   const [prizeOpen, setPrizeOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+
+  const sessionUser = session?.user as
+    | {
+        id: string;
+        name?: string;
+        email: string;
+        image?: string;
+        ffIgn?: string;
+      }
+    | undefined;
+
+  // Fetch updated user info from backend (fresh walletBalance, etc.)
+  const {
+    data: userInfo,
+  } = useQuery<UserInfo>({
+    queryKey: ["userInfo", sessionUser?.id],
+    queryFn: async () => {
+      const res = await apiRequest<UserInfo>(`/api/user/getuserinfo/${sessionUser?.id}`, {
+        method: "GET",
+      });
+      if (!res.success || !res.data) {
+        throw new Error(res.error || "Failed to fetch user info");
+      }
+      return res.data;
+    },
+    enabled: !!sessionUser?.id,
+  });
 
   const {
     data: matchesResponse,
@@ -252,7 +302,14 @@ export default function MatchesPage() {
 
   const matches: Match[] = matchesResponse ?? [];
 
-  const filteredMatches = matches.filter((m) =>
+  // Show only future matches, sorted by soonest first
+  const upcomingMatches = matches
+    .filter((m) => new Date(m.matchTime).getTime() > Date.now())
+    .sort(
+      (a, b) => new Date(a.matchTime).getTime() - new Date(b.matchTime).getTime()
+    );
+
+  const filteredMatches = upcomingMatches.filter((m) =>
     m.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -267,8 +324,8 @@ export default function MatchesPage() {
       router.push("/signin");
       return;
     }
-    toast.info(`Joining ${match.title}...`);
-    // TODO: open join confirmation modal (same as landing page)
+    setSelectedMatch(match);
+    setJoinOpen(true);
   }
 
   return (
@@ -351,6 +408,14 @@ export default function MatchesPage() {
       )}
 
       <PrizeDistributionModal open={prizeOpen} onOpenChange={setPrizeOpen} />
+
+      <JoinMatchModal
+        match={selectedMatch}
+        open={joinOpen}
+        onOpenChange={setJoinOpen}
+        userInfo={userInfo ?? null}
+        queryKey={["allMatches"]}
+      />
     </div>
   );
 }

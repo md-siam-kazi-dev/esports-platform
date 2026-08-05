@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,18 +9,44 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Users, User } from "lucide-react";
-import Image from "next/image";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 export interface BookedPlayer {
-  _id: string;
+  _id?: string;
+  userId?: string;
   name: string;
   email: string;
   ffIgn?: string;
   avatarUrl?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Player avatar with graceful fallback
+// ---------------------------------------------------------------------------
+
+function PlayerAvatar({ player }: { player: BookedPlayer }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!player.avatarUrl || failed) {
+    return (
+      <div className="h-full w-full flex items-center justify-center">
+        <User className="h-4 w-4 text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={player.avatarUrl}
+      alt={player.name}
+      className="h-full w-full object-cover"
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -70,26 +97,14 @@ export function BookedPlayersModal({
               </thead>
               <tbody className="divide-y divide-border">
                 {players.map((player, index) => (
-                  <tr key={player._id} className="hover:bg-muted/50 transition-colors">
+                  <tr key={player.userId ?? player._id ?? index} className="hover:bg-muted/50 transition-colors">
                     <td className="p-3 text-sm tabular-nums text-muted-foreground">
                       {index + 1}
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-2.5">
                         <div className="relative h-8 w-8 rounded-full overflow-hidden bg-muted shrink-0">
-                          {player.avatarUrl ? (
-                            <Image
-                              src={player.avatarUrl}
-                              alt={player.name}
-                              fill
-                              className="object-cover"
-                              sizes="32px"
-                            />
-                          ) : (
-                            <div className="h-full w-full flex items-center justify-center">
-                              <User className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                          )}
+                          <PlayerAvatar player={player} />
                         </div>
                         <span className="text-sm font-medium text-foreground">
                           {player.name}

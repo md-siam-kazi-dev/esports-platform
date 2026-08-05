@@ -32,6 +32,11 @@ export interface PositionResult {
   killPosition?: number;
 }
 
+// Helper to get a stable player id (userId preferred, fallback to _id)
+function getPlayerId(player: BookedPlayer): string {
+  return player.userId ?? player._id ?? "";
+}
+
 export interface ResultPayload {
   matchId: string;
   result: PositionResult[];
@@ -60,18 +65,19 @@ function PlayerSelect({
   return (
     <select
       className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      value={value?._id ?? ""}
+      value={value ? getPlayerId(value) : ""}
       onChange={(e) => {
         const playerId = e.target.value;
-        const player = bookedPlayers.find((p) => p._id === playerId) ?? null;
+        const player = bookedPlayers.find((p) => getPlayerId(p) === playerId) ?? null;
         onChange(player);
       }}
     >
       <option value="">— Select Player —</option>
       {bookedPlayers.map((player) => {
-        const isAssignedElsewhere = assignedPlayerIds.has(player._id);
+        const pid = getPlayerId(player);
+        const isAssignedElsewhere = assignedPlayerIds.has(pid);
         return (
-          <option key={player._id} value={player._id} disabled={isAssignedElsewhere}>
+          <option key={pid} value={pid} disabled={isAssignedElsewhere}>
             {player.name} {player.ffIgn ? `(${player.ffIgn})` : ""}
           </option>
         );
@@ -117,7 +123,7 @@ export function SetResultModal({
   const placementAssignedIds = useMemo(() => {
     const ids = new Set<string>();
     placementSlots.forEach((slot) => {
-      if (slot.player) ids.add(slot.player._id);
+      if (slot.player) ids.add(getPlayerId(slot.player));
     });
     return ids;
   }, [placementSlots]);
@@ -126,7 +132,7 @@ export function SetResultModal({
   const killAssignedIds = useMemo(() => {
     const ids = new Set<string>();
     killSlots.forEach((slot) => {
-      if (slot.player) ids.add(slot.player._id);
+      if (slot.player) ids.add(getPlayerId(slot.player));
     });
     return ids;
   }, [killSlots]);
@@ -181,7 +187,7 @@ export function SetResultModal({
     const result: PositionResult[] = [
       ...selectedPlacements.map((slot) => ({
         player: {
-          _id: slot.player!._id,
+          _id: getPlayerId(slot.player!),
           name: slot.player!.name,
           email: slot.player!.email,
           ffIgn: slot.player!.ffIgn,
@@ -191,7 +197,7 @@ export function SetResultModal({
       })),
       ...selectedKills.map((slot) => ({
         player: {
-          _id: slot.player!._id,
+          _id: getPlayerId(slot.player!),
           name: slot.player!.name,
           email: slot.player!.email,
           ffIgn: slot.player!.ffIgn,
@@ -258,7 +264,7 @@ export function SetResultModal({
                       bookedPlayers={players}
                       assignedPlayerIds={
                         slot.player
-                          ? new Set([...placementAssignedIds].filter((id) => id !== slot.player!._id))
+                          ? new Set([...placementAssignedIds].filter((id) => id !== getPlayerId(slot.player!)))
                           : placementAssignedIds
                       }
                       value={slot.player}
@@ -308,7 +314,7 @@ export function SetResultModal({
                       bookedPlayers={players}
                       assignedPlayerIds={
                         slot.player
-                          ? new Set([...killAssignedIds].filter((id) => id !== slot.player!._id))
+                          ? new Set([...killAssignedIds].filter((id) => id !== getPlayerId(slot.player!)))
                           : killAssignedIds
                       }
                       value={slot.player}

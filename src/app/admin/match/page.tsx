@@ -446,17 +446,19 @@ export default function AdminMatchPage() {
                         <DoorOpen className="h-3.5 w-3.5" />
                         Add Room
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setResultMatch(match);
-                          setResultOpen(true);
-                        }}
-                      >
-                        <Trophy className="h-3.5 w-3.5" />
-                        Set Result
-                      </Button>
+                      {(match.result?.length ?? 0) === 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setResultMatch(match);
+                            setResultOpen(true);
+                          }}
+                        >
+                          <Trophy className="h-3.5 w-3.5" />
+                          Set Result
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -527,18 +529,20 @@ export default function AdminMatchPage() {
                   <DoorOpen className="h-3.5 w-3.5" />
                   Add Room
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => {
-                    setResultMatch(match);
-                    setResultOpen(true);
-                  }}
-                >
-                  <Trophy className="h-3.5 w-3.5" />
-                  Result
-                </Button>
+                {(match.result?.length ?? 0) === 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => {
+                      setResultMatch(match);
+                      setResultOpen(true);
+                    }}
+                  >
+                    <Trophy className="h-3.5 w-3.5" />
+                    Result
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"

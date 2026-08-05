@@ -9,6 +9,9 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
+  Trophy,
+  Crosshair,
+  Medal,
 } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +27,16 @@ interface Transaction {
   submitTime: string;
   paymentNumber?: string;
   trx?: string;
+}
+
+interface WinHistory {
+  _id: string;
+  playerId: string;
+  win: number;
+  matchId: string;
+  type: "position" | "kill" | string;
+  stand: number;
+  time: string;
 }
 
 type FilterType = "all" | "deposit" | "withdraw";
@@ -172,6 +185,62 @@ function TransactionRow({ tx }: { tx: Transaction }) {
   );
 }
 
+function WinHistoryRow({ win }: { win: WinHistory }) {
+  const isPosition = win.type === "position";
+  const Icon = isPosition ? Trophy : Crosshair;
+
+  return (
+    <div className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+      <div className="flex items-center gap-3">
+        <div
+          className={`p-2 rounded-full ${
+            isPosition ? "bg-warning/10" : "bg-destructive/10"
+          }`}
+        >
+          <Icon
+            className={`h-4 w-4 ${
+              isPosition ? "text-warning" : "text-destructive"
+            }`}
+          />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-foreground capitalize">
+            {isPosition ? "Position Win" : "Kill Win"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {isPosition ? (
+              <span className="inline-flex items-center gap-1">
+                <Medal className="h-3 w-3" />
+                Position #{win.stand}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <Crosshair className="h-3 w-3" />
+                Kill #{win.stand}
+              </span>
+            )}
+            {" • "}
+            {new Date(win.time).toLocaleDateString("en-BD", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })}{" "}
+            {new Date(win.time).toLocaleTimeString("en-BD", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        </div>
+      </div>
+      <div className="text-right">
+        <p className="text-sm font-medium tabular-nums text-success">
+          +৳{win.win.toFixed(2)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function EmptyState({ label }: { label: string }) {
   return (
     <div className="border border-border rounded-lg p-8 text-center">
@@ -231,6 +300,37 @@ export default function WalletPage() {
       return res.data;
     },
     enabled: !!email,
+  });
+
+  const sessionUser = session?.user as
+    | {
+        id: string;
+        name?: string;
+        email: string;
+        image?: string;
+        ffIgn?: string;
+      }
+    | undefined;
+
+  // Fetch win history
+  const {
+    data: winHistoryData,
+    isLoading: isWinHistoryLoading,
+    isError: isWinHistoryError,
+    refetch: refetchWinHistory,
+  } = useQuery<WinHistory[]>({
+    queryKey: ["winHistory", sessionUser?.id],
+    queryFn: async () => {
+      const res = await apiRequest<WinHistory[]>(
+        `/api/user/winhistory/${sessionUser?.id}`,
+        { method: "GET" }
+      );
+      if (!res.success || !res.data) {
+        throw new Error(res.error || "Failed to fetch win history");
+      }
+      return res.data;
+    },
+    enabled: !!sessionUser?.id,
   });
 
   // Fetch withdrawal requests
@@ -400,6 +500,33 @@ export default function WalletPage() {
           </div>
         )}
       </div> */}
+
+      {/* Win History */}
+      <div>
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <h2 className="text-xl font-semibold text-foreground">
+            Match Win History
+          </h2>
+        </div>
+        {isPending || isWinHistoryLoading ? (
+          <ListSkeleton rows={3} />
+        ) : isWinHistoryError ? (
+          <div className="text-center py-8">
+            <p className="text-sm text-destructive">Failed to load win history</p>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => refetchWinHistory()}>
+              Try Again
+            </Button>
+          </div>
+        ) : (winHistoryData ?? []).length === 0 ? (
+          <EmptyState label="No wins yet" />
+        ) : (
+          <div className="border border-border rounded-lg overflow-hidden divide-y divide-border">
+            {(winHistoryData ?? []).map((win) => (
+              <WinHistoryRow key={win._id} win={win} />
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Transaction History */}
       <div>
