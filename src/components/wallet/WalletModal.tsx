@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Loader2, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Loader2, ArrowUpRight, ArrowDownLeft, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/api-client";
 import { useMutation } from "@tanstack/react-query";
@@ -45,9 +45,76 @@ function parseAmount(amountStr: string): number | null {
   return amount; // no multiplication
 }
 
+const BKASH_PERSONAL_NUMBER = "01312852317";
+
+async function copyToClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Fallback for older browsers / non-secure contexts
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand("copy");
+      return true;
+    } catch {
+      return false;
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
+
+function BkashNumberCopy() {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    const ok = await copyToClipboard(BKASH_PERSONAL_NUMBER);
+    if (ok) {
+      setCopied(true);
+      toast.success("bKash number copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast.error("Failed to copy number");
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-between rounded-lg border border-success/30 bg-success/5 px-4 py-3">
+      <div>
+        <p className="text-xs text-muted-foreground">
+          Send money to this <span className="font-medium text-success">bKash</span> personal number
+        </p>
+        <p className="text-lg font-bold tabular-nums text-foreground tracking-wide">
+          {BKASH_PERSONAL_NUMBER}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="shrink-0"
+        aria-label="Copy bKash number"
+        onClick={handleCopy}
+      >
+        {copied ? (
+          <Check className="h-4 w-4 text-success" />
+        ) : (
+          <Copy className="h-4 w-4" />
+        )}
+      </Button>
+    </div>
+  );
+}
 
 export function WalletModal({ mode, trigger, open, onOpenChange, email, onSuccess }: WalletModalProps) {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -200,6 +267,9 @@ export function WalletModal({ mode, trigger, open, onOpenChange, email, onSucces
         {isDeposit ? (
           // ---- Deposit Form ----
           <form className="space-y-4 mt-4" onSubmit={handleDepositSubmit}>
+            {/* bKash personal number to send money to */}
+            <BkashNumberCopy />
+
             <div className="space-y-2">
               <Label htmlFor="deposit-amount">Amount (৳)</Label>
               <Input

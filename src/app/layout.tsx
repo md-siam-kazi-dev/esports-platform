@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { BottomNav, Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { SmoothScroll } from "@/components/smooth-scroll";
 import "./globals.css";
 import { Provider } from "@/lib/provider";
 import { ThemeToaster } from "@/components/theme-toaster";
@@ -27,18 +28,20 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} h-full antialiased`}
+      className={`${inter.variable} antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-dvh flex flex-col">
        <Provider>
-        <Navbar />
-        <div className="flex-1 flex flex-col">
-          {children}
-        </div>
-        <Footer />
-        <BottomNav />
-        <ThemeToaster />
+        <SmoothScroll>
+          <Navbar />
+          <div className="flex-1 flex flex-col">
+            {children}
+          </div>
+          <Footer />
+          <BottomNav />
+          <ThemeToaster />
+        </SmoothScroll>
        </Provider>
       </body>
     </html>

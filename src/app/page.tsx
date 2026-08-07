@@ -13,6 +13,7 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { PrizeDistributionModal } from "@/components/matches/PrizeDistributionModal";
 import {
@@ -66,6 +67,268 @@ function formatMatchTime(iso: string) {
 
 function formatTaka(value: number) {
   return `৳${value.toLocaleString("en-BD")}`;
+}
+
+// ---------------------------------------------------------------------------
+// Hero Motion Variants
+// ---------------------------------------------------------------------------
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+const heroContainer: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.2,
+    },
+  },
+};
+
+const heroLine: Variants = {
+  hidden: { y: 28, opacity: 0 },
+  visible: {
+    y: 0,
+    opacity: 1,
+    transition: { duration: 0.65, ease: EASE_OUT },
+  },
+};
+
+const heroFade: Variants = {
+  hidden: { y: 20, opacity: 0 },
+  visible: {
+    y: 0,
+    opacity: 1,
+    transition: { duration: 0.6, ease: EASE_OUT },
+  },
+};
+
+const heroScale: Variants = {
+  hidden: { scale: 0.92, opacity: 0, filter: "blur(6px)" },
+  visible: {
+    scale: 1,
+    opacity: 1,
+    filter: "blur(0px)",
+    transition: { duration: 0.7, ease: EASE_OUT },
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Gun SVG Components (decorative)
+// ---------------------------------------------------------------------------
+
+function GunSVGLeft({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 200 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      {/* Rifle silhouette */}
+      <path
+        d="M10 55 L60 50 L65 42 L90 40 L95 38 L120 36 L140 34 L160 32 L175 30 L180 28 L190 28 L190 32 L182 33 L178 35 L170 36 L155 38 L140 40 L130 42 L125 44 L120 48 L118 52 L115 55 L110 58 L105 62 L100 65 L95 68 L88 70 L80 70 L75 68 L72 65 L68 62 L65 58 L60 56 L55 55 L45 56 L30 58 L20 60 L15 58 Z"
+        fill="currentColor"
+        opacity="0.12"
+      />
+      {/* Scope */}
+      <rect x="130" y="22" width="25" height="6" rx="3" fill="currentColor" opacity="0.08" />
+      <rect x="138" y="18" width="8" height="10" rx="2" fill="currentColor" opacity="0.06" />
+      {/* Magazine */}
+      <path
+        d="M55 56 L60 56 L58 80 L52 82 L50 78 Z"
+        fill="currentColor"
+        opacity="0.1"
+      />
+      {/* Barrel details */}
+      <line x1="175" y1="31" x2="195" y2="30" stroke="currentColor" strokeWidth="1.5" opacity="0.08" />
+    </svg>
+  );
+}
+
+function GunSVGRight({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 200 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      {/* SMG silhouette */}
+      <path
+        d="M10 40 L20 38 L40 36 L60 34 L80 33 L100 32 L115 33 L130 34 L150 36 L155 38 L158 40 L160 44 L160 48 L155 50 L140 52 L130 54 L125 56 L122 60 L120 64 L118 68 L115 72 L110 75 L100 78 L90 78 L85 76 L82 72 L80 68 L78 64 L75 60 L70 56 L60 52 L50 50 L40 50 L30 52 L20 55 L15 52 L12 48 Z"
+        fill="currentColor"
+        opacity="0.12"
+      />
+      {/* Stock */}
+      <path
+        d="M10 40 L5 35 L3 30 L8 28 L12 32 L15 38 Z"
+        fill="currentColor"
+        opacity="0.1"
+      />
+      {/* Magazine */}
+      <path
+        d="M45 50 L52 50 L50 78 L44 80 L42 76 Z"
+        fill="currentColor"
+        opacity="0.1"
+      />
+      {/* Iron sight */}
+      <rect x="150" y="30" width="4" height="6" rx="1" fill="currentColor" opacity="0.08" />
+      <rect x="155" y="28" width="3" height="4" rx="1" fill="currentColor" opacity="0.06" />
+      {/* Grip texture */}
+      <line x1="42" y1="55" x2="48" y2="55" stroke="currentColor" strokeWidth="0.8" opacity="0.06" />
+      <line x1="43" y1="58" x2="47" y2="58" stroke="currentColor" strokeWidth="0.8" opacity="0.06" />
+      <line x1="43" y1="61" x2="47" y2="61" stroke="currentColor" strokeWidth="0.8" opacity="0.06" />
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hero
+// ---------------------------------------------------------------------------
+
+function Hero() {
+  const reduceMotion = useReducedMotion();
+
+  if (reduceMotion) {
+    return (
+      <section className="py-20 md:py-32">
+        <div className="container text-center">
+          <h1 className="text-4xl md:text-6xl font-bold text-foreground max-w-3xl mx-auto leading-tight">
+            Compete in Free Fire
+            <br />
+            <span className="text-success">Win Real Prizes</span>
+          </h1>
+          <p className="text-lg text-muted-foreground mt-4 max-w-xl mx-auto">
+            Join custom matches, pay entry fees, and get automatically paid out
+            based on your performance. The ultimate esports platform for Free
+            Fire players.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
+            <Link href="/matches">
+              <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                Browse Matches
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="relative overflow-hidden py-20 md:py-32">
+      {/* Ambient animated background */}
+      <motion.div
+        aria-hidden
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.2, ease: EASE_OUT }}
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        <motion.div
+          className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-success/10 blur-3xl"
+          animate={{ scale: [1, 1.15, 1], opacity: [0.7, 1, 0.7] }}
+          transition={{
+            duration: 9,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+        <motion.div
+          className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"
+          animate={{ scale: [1.15, 1, 1.15], opacity: [1, 0.6, 1] }}
+          transition={{
+            duration: 11,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      </motion.div>
+
+      {/* Floating gun SVGs */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 hidden lg:block"
+        initial={{ opacity: 0, x: -40 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.6 }}
+      >
+        <motion.div
+          animate={{ y: [-8, 8, -8] }}
+          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <GunSVGLeft className="w-[280px] h-auto text-foreground" />
+        </motion.div>
+      </motion.div>
+
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 hidden lg:block"
+        initial={{ opacity: 0, x: 40 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.8 }}
+      >
+        <motion.div
+          animate={{ y: [8, -8, 8] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <GunSVGRight className="w-[280px] h-auto text-foreground" />
+        </motion.div>
+      </motion.div>
+
+      <motion.div
+        variants={heroContainer}
+        initial="hidden"
+        animate="visible"
+        className="container text-center"
+      >
+        {/* Badge */}
+        <motion.div variants={heroScale} className="flex justify-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+            Live tournaments every day
+          </span>
+        </motion.div>
+
+        {/* Headline */}
+        <motion.h1
+          variants={heroLine}
+          className="text-4xl md:text-6xl font-bold text-foreground max-w-3xl mx-auto leading-tight"
+        >
+          Compete in Free Fire
+          <br />
+          <span className="text-success">Win Real Prizes</span>
+        </motion.h1>
+
+        {/* Subheadline */}
+        <motion.p
+          variants={heroFade}
+          className="text-lg text-muted-foreground mt-4 max-w-xl mx-auto"
+        >
+          Join custom matches, pay entry fees, and get automatically paid out
+          based on your performance. The ultimate esports platform for Free
+          Fire players.
+        </motion.p>
+
+        {/* CTA */}
+        <motion.div
+          variants={heroFade}
+          className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8"
+        >
+          <Link href="/matches">
+            <Button
+              variant="success"
+              size="lg"
+              className="w-full sm:w-auto shadow-lg shadow-success/10"
+            >
+              Browse Matches
+            </Button>
+          </Link>
+        </motion.div>
+      </motion.div>
+    </section>
+  );
 }
 
 function useCountdown(targetIso: string) {
@@ -331,14 +594,75 @@ function UpcomingMatches() {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="border border-border bg-card rounded-lg overflow-hidden animate-pulse">
-            <div className="h-40 w-full bg-muted" />
-            <div className="p-4 space-y-3">
-              <div className="h-4 w-32 bg-muted rounded" />
-              <div className="h-3 w-40 bg-muted rounded" />
-              <div className="h-3 w-28 bg-muted rounded" />
-              <div className="h-2 w-full bg-muted rounded-full" />
-              <div className="h-9 w-full bg-muted rounded-md" />
+          <div
+            key={i}
+            className="group border border-border bg-card rounded-lg overflow-hidden"
+          >
+            {/* Image area skeleton */}
+            <div className="relative h-40 w-full overflow-hidden">
+              <div className="absolute inset-0 bg-muted" />
+              {/* Status badge skeleton */}
+              <div className="absolute top-2.5 left-3">
+                <div className="h-5 w-20 rounded-full bg-muted-foreground/20 animate-pulse" />
+              </div>
+              {/* Mode badge skeleton */}
+              <div className="absolute bottom-2.5 left-3">
+                <div className="h-5 w-16 rounded-full bg-muted-foreground/20 animate-pulse" />
+              </div>
+            </div>
+
+            {/* Card body skeleton */}
+            <div className="p-4">
+              {/* Title row */}
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-4 rounded bg-muted animate-pulse" />
+                <div className="h-5 w-28 bg-muted rounded animate-pulse" />
+              </div>
+
+              {/* Status row */}
+              <div className="flex items-center justify-between mt-2">
+                <div className="flex items-center gap-1.5">
+                  <div className="h-3.5 w-3.5 rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-20 bg-muted rounded animate-pulse" />
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="h-4 w-4 rounded bg-muted animate-pulse" />
+                  <div className="h-5 w-14 rounded-md bg-muted animate-pulse" />
+                </div>
+              </div>
+
+              {/* Stats section */}
+              <div className="mt-4 space-y-2">
+                <div className="flex justify-between">
+                  <div className="h-3 w-16 bg-muted rounded animate-pulse" />
+                  <div className="h-3 w-12 bg-muted rounded animate-pulse" />
+                </div>
+                <div className="flex justify-between">
+                  <div className="h-3 w-20 bg-muted rounded animate-pulse" />
+                  <div className="h-3 w-14 bg-muted rounded animate-pulse" />
+                </div>
+                <div className="flex justify-between">
+                  <div className="h-3 w-14 bg-muted rounded animate-pulse" />
+                  <div className="h-3 w-10 bg-muted rounded animate-pulse" />
+                </div>
+              </div>
+
+              {/* Progress bar skeleton */}
+              <div className="mt-3">
+                <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-muted-foreground/20 animate-pulse"
+                    style={{ width: `${30 + i * 15}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Buttons skeleton */}
+              <div className="mt-4 space-y-2">
+                <div className="h-8 w-full rounded-md bg-muted animate-pulse" />
+                <div className="h-8 w-full rounded-md bg-muted animate-pulse" />
+                <div className="h-8 w-full rounded-md bg-muted animate-pulse" />
+              </div>
             </div>
           </div>
         ))}
@@ -399,27 +723,7 @@ export default function HomePage() {
   return (
     <div className="flex-1">
       {/* Hero Section */}
-      <section className="py-20 md:py-32">
-        <div className="container text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-foreground max-w-3xl mx-auto leading-tight">
-            Compete in Free Fire
-            <br />
-            <span className="text-muted-foreground">Win Real Prizes</span>
-          </h1>
-          <p className="text-lg text-muted-foreground mt-4 max-w-xl mx-auto">
-            Join custom matches, pay entry fees, and get automatically paid out
-            based on your performance. The ultimate esports platform for Free
-            Fire players.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-            <Link href="/matches">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                Browse Matches
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       {/* How It Works */}
       <section className="py-16 border-t border-border">

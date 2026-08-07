@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  TrendingUp,
-  Users,
-  Wallet,
-  DollarSign,
-  Activity,
-} from "lucide-react";
+import { TransactionChart } from "@/components/admin/TransactionChart";
+import { Activity, DollarSign, TrendingUp, Users } from "lucide-react";
 
 export default function AdminAnalyticsPage() {
   const stats = [
@@ -39,17 +34,6 @@ export default function AdminAnalyticsPage() {
       changeType: "positive",
     },
   ];
-
-  const monthlyData = [
-    { month: "Jan", revenue: 1200, payouts: 800, profit: 400 },
-    { month: "Feb", revenue: 1500, payouts: 900, profit: 600 },
-    { month: "Mar", revenue: 1800, payouts: 1100, profit: 700 },
-    { month: "Apr", revenue: 1600, payouts: 1000, profit: 600 },
-    { month: "May", revenue: 2100, payouts: 1300, profit: 800 },
-    { month: "Jun", revenue: 2500, payouts: 1500, profit: 1000 },
-  ];
-
-  const maxValue = Math.max(...monthlyData.map((d) => d.revenue));
 
   return (
     <div className="space-y-6">
@@ -94,92 +78,8 @@ export default function AdminAnalyticsPage() {
         })}
       </div>
 
-      {/* Monthly Chart */}
-      <div className="border border-border bg-card rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-foreground mb-6">
-          Monthly Financial Overview
-        </h2>
-        <div className="space-y-4">
-          {monthlyData.map((data) => (
-            <div key={data.month} className="space-y-1">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground font-medium w-10">
-                  {data.month}
-                </span>
-                <div className="flex-1 mx-4 space-y-1">
-                  {/* Revenue bar */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground w-12">
-                      Revenue
-                    </span>
-                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary rounded-full transition-all"
-                        style={{
-                          width: `${(data.revenue / maxValue) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs tabular-nums text-foreground w-16 text-right">
-                      ৳{data.revenue}
-                    </span>
-                  </div>
-                  {/* Payouts bar */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground w-12">
-                      Payouts
-                    </span>
-                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-warning rounded-full transition-all"
-                        style={{
-                          width: `${(data.payouts / maxValue) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs tabular-nums text-foreground w-16 text-right">
-                      ৳{data.payouts}
-                    </span>
-                  </div>
-                  {/* Profit bar */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground w-12">
-                      Profit
-                    </span>
-                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-success rounded-full transition-all"
-                        style={{
-                          width: `${(data.profit / maxValue) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs tabular-nums text-foreground w-16 text-right">
-                      ৳{data.profit}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Legend */}
-        <div className="flex items-center gap-6 mt-6 pt-4 border-t border-border">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-primary" />
-            <span className="text-xs text-muted-foreground">Revenue</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-warning" />
-            <span className="text-xs text-muted-foreground">Payouts</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-success" />
-            <span className="text-xs text-muted-foreground">Profit</span>
-          </div>
-        </div>
-      </div>
+      {/* Deposit & Withdraw Chart */}
+      <TransactionChart />
 
       {/* Additional Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -209,9 +109,7 @@ export default function AdminAnalyticsPage() {
           <h3 className="text-sm font-medium text-foreground mb-2">
             Match Completion
           </h3>
-          <p className="text-2xl font-bold tabular-nums text-foreground">
-            94%
-          </p>
+          <p className="text-2xl font-bold tabular-nums text-foreground">94%</p>
           <p className="text-xs text-muted-foreground mt-1">
             Of all created matches
           </p>
